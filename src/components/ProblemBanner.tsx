@@ -14,6 +14,8 @@ interface ProblemBannerProps {
   turns: number;
   hintsUsed: number;
   clarificationUsed: boolean;
+  activeTab: 'tutor' | 'simulator';
+  onTabChange: (tab: 'tutor' | 'simulator') => void;
   onToggleLanguage: (lang: Language) => void;
   onToggleTheme: () => void;
 }
@@ -24,6 +26,8 @@ export function ProblemBanner({
   turns,
   hintsUsed,
   clarificationUsed,
+  activeTab,
+  onTabChange,
   onToggleLanguage,
   onToggleTheme,
 }: ProblemBannerProps) {
@@ -34,21 +38,54 @@ export function ProblemBanner({
     <header className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-sm md:sticky md:top-0 md:z-30">
       <div className="mx-auto max-w-[1360px] px-3 py-2 sm:px-6 sm:py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-          {/* Brand Title + Logo Emblem */}
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs font-mono text-xs font-bold"
-              aria-hidden="true"
-            >
-              ⟨/⟩
+          {/* Brand Title + Logo Emblem + View Switcher Tabs */}
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs font-mono text-xs font-bold"
+                aria-hidden="true"
+              >
+                ⟨/⟩
+              </div>
+              <div className="flex items-baseline gap-2.5 min-w-0">
+                <h1 className="font-display text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl">
+                  {copy.brandTitle}
+                </h1>
+              </div>
             </div>
-            <div className="flex items-baseline gap-2.5 min-w-0">
-              <h1 className="font-display text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl">
-                {copy.brandTitle}
-              </h1>
-              <span className="hidden text-xs text-[var(--text-secondary)] md:inline">
-                {copy.brandSubtitle}
-              </span>
+
+            {/* 2-Tab View Switcher */}
+            <div
+              role="tablist"
+              aria-label="View switcher"
+              className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-0.5"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'tutor'}
+                onClick={() => onTabChange('tutor')}
+                className={`min-h-[36px] rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  activeTab === 'tutor'
+                    ? 'bg-[var(--accent-btn)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {copy.tabTutor}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'simulator'}
+                onClick={() => onTabChange('simulator')}
+                className={`min-h-[36px] rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  activeTab === 'simulator'
+                    ? 'bg-[var(--accent-btn)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {copy.tabSimulator}
+              </button>
             </div>
           </div>
 

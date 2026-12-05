@@ -170,7 +170,7 @@ function buildSystemInstruction(
 ): string {
   const langLabel =
     language === 'hi'
-      ? 'Natural Indian student Hinglish (mix of conversational Hindi and English coding terms like Binary Search, sorted array, low, high, mid, index, target, iteration, step — friendly and clear like an Indian tech mentor)'
+      ? 'Natural Indian student Hinglish (mix of conversational Hindi and English coding terms like Binary Search, sorted array, low, high, mid, index, target, iteration, step — friendly, encouraging, and clear like an Indian college tech mentor)'
       : 'clear, encouraging English';
 
   return [

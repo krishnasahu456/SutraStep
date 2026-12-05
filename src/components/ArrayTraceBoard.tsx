@@ -1,5 +1,5 @@
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
-import { useState } from 'react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, Pause, Pin, RotateCcw } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
 import {
   PRACTICE_ARRAY,
   PRACTICE_TARGET,
@@ -12,21 +12,58 @@ interface ArrayTraceBoardProps {
   language: Language;
   status: RunStatus;
   verifiedSteps: VerifiedSteps;
+  onInsertPins?: (text: string) => void;
 }
 
 export function ArrayTraceBoard({
   language,
   status,
   verifiedSteps,
+  onInsertPins,
 }: ArrayTraceBoardProps) {
   const copy = UI_COPY[language];
   const [conceptOpen, setConceptOpen] = useState(false);
-  // 0 means show all 3 revealed iterations; 1, 2, 3 focus a single iteration
   const [replayStep, setReplayStep] = useState<number>(3);
+  const [isPlayingReplay, setIsPlayingReplay] = useState<boolean>(false);
+
+  // Pin scratchpad state (when status === 'active')
+  const [activePinTool, setActivePinTool] = useState<'low' | 'high' | 'mid' | null>(null);
+  const [pinnedIndices, setPinnedIndices] = useState<{
+    low: number | null;
+    high: number | null;
+    mid: number | null;
+  }>({ low: null, high: null, mid: null });
+
+  const replayTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const isRevealed = status === 'completed_revealed';
   const isCompletedCorrect = status === 'completed_correct';
   const showFullBoard = isRevealed || isCompletedCorrect;
+
+  // Auto-advance replay stepper when isPlayingReplay is true
+  useEffect(() => {
+    if (!isPlayingReplay || !showFullBoard) {
+      if (replayTimerRef.current) clearInterval(replayTimerRef.current);
+      return;
+    }
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const intervalMs = prefersReduced ? 1600 : 900;
+
+    replayTimerRef.current = setInterval(() => {
+      setReplayStep((prev) => {
+        if (prev >= 3) {
+          setIsPlayingReplay(false);
+          return 1;
+        }
+        return prev + 1;
+      });
+    }, intervalMs);
+
+    return () => {
+      if (replayTimerRef.current) clearInterval(replayTimerRef.current);
+    };
+  }, [isPlayingReplay, showFullBoard]);
 
   // Determine which iteration midpoints are allowed to show without leaking spoilers
   const showIter1 = showFullBoard ? replayStep >= 1 : verifiedSteps.hasIter1Mid4;
@@ -64,13 +101,34 @@ export function ArrayTraceBoard({
     },
   ];
 
-  // SVG coordinate helper: compact 380px width for crisp mobile readability, padLeft = 50 for axis labels
   const svgWidth = 380;
   const padLeft = 50;
   const padRight = 14;
   const usableWidth = svgWidth - padLeft - padRight;
   const colWidth = usableWidth / PRACTICE_ARRAY.length;
   const xCenter = (index: number) => padLeft + colWidth * index + colWidth / 2;
+
+  const handleCellClick = (idx: number) => {
+    if (status !== 'active' || !activePinTool) return;
+    setPinnedIndices((prev) => ({
+      ...prev,
+      [activePinTool]: prev[activePinTool] === idx ? null : idx,
+    }));
+  };
+
+  const handleInsertPins = () => {
+    if (!onInsertPins) return;
+    const parts = [];
+    if (pinnedIndices.low !== null) parts.push(`low=${pinnedIndices.low}`);
+    if (pinnedIndices.high !== null) parts.push(`high=${pinnedIndices.high}`);
+    if (pinnedIndices.mid !== null) {
+      parts.push(`mid=${pinnedIndices.mid} (val ${PRACTICE_ARRAY[pinnedIndices.mid]})`);
+    }
+    if (parts.length === 0) return;
+    onInsertPins(`[Pinned: ${parts.join(', ')}]`);
+  };
+
+  const hasAnyPin = pinnedIndices.low !== null || pinnedIndices.high !== null || pinnedIndices.mid !== null;
 
   return (
     <section
@@ -94,14 +152,6 @@ export function ArrayTraceBoard({
         </div>
       </div>
 
-      {/* Mobile Problem Array Recap (hidden on md+ since desktop header shows it) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[var(--border-subtle)] py-2 text-xs md:hidden">
-        <span className="font-mono tabular-nums text-[var(--text-primary)]">
-          [{PRACTICE_ARRAY.join(', ')}]
-        </span>
-        <span className="font-mono text-[var(--text-secondary)]">{copy.indicesRangeLabel}</span>
-      </div>
-
       {/* SVG Pointer Track */}
       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-2">
         <svg
@@ -115,7 +165,6 @@ export function ArrayTraceBoard({
             Visual track displaying verified middle indices and narrowed search bounds for array 3 through 56 targeting 31.
           </desc>
 
-          {/* Column guides */}
           {PRACTICE_ARRAY.map((_, idx) => (
             <line
               key={`guide-${idx}`}
@@ -129,7 +178,6 @@ export function ArrayTraceBoard({
             />
           ))}
 
-          {/* Index axis at bottom */}
           {PRACTICE_ARRAY.map((_, idx) => (
             <text
               key={`idx-${idx}`}
@@ -144,142 +192,132 @@ export function ArrayTraceBoard({
             </text>
           ))}
 
-          {/* Row 1: Iter 1 (low=0, high=8, mid=4) */}
-          <text
-            x={6}
-            y={30}
-            fill="var(--text-primary)"
-            fontSize="12"
-            fontWeight="600"
-            fontFamily="JetBrains Mono, monospace"
-          >
+          {/* Row 1: Iter 1 */}
+          <text x={6} y={30} fill="var(--text-primary)" fontSize="12" fontWeight="600" fontFamily="JetBrains Mono, monospace">
             Iter 1
           </text>
           {showIter1 ? (
             <g>
-              <line
-                x1={xCenter(0)}
-                y1={26}
-                x2={xCenter(8)}
-                y2={26}
-                stroke="var(--accent)"
-                strokeWidth={2}
-                opacity={0.5}
-              />
+              <line x1={xCenter(0)} y1={26} x2={xCenter(8)} y2={26} stroke="var(--accent)" strokeWidth={2} opacity={0.5} />
               <circle cx={xCenter(4)} cy={26} r={10} fill="var(--accent)" />
-              <text
-                x={xCenter(4)}
-                y={30}
-                textAnchor="middle"
-                fill="var(--accent-fg)"
-                fontSize="11"
-                fontWeight="700"
-                fontFamily="JetBrains Mono, monospace"
-              >
+              <text x={xCenter(4)} y={30} textAnchor="middle" fill="var(--accent-fg)" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">
                 23
               </text>
             </g>
           ) : (
-            <text
-              x={xCenter(4)}
-              y={30}
-              textAnchor="middle"
-              fill="var(--text-secondary)"
-              fontSize="12"
-              fontFamily="DM Sans, sans-serif"
-            >
+            <text x={xCenter(4)} y={30} textAnchor="middle" fill="var(--text-secondary)" fontSize="12" fontFamily="DM Sans, sans-serif">
               {copy.pendingTag}
             </text>
           )}
 
-          {/* Row 2: Iter 2 (low=5, high=8, mid=6) */}
-          <text
-            x={6}
-            y={66}
-            fill="var(--text-primary)"
-            fontSize="12"
-            fontWeight="600"
-            fontFamily="JetBrains Mono, monospace"
-          >
+          {/* Row 2: Iter 2 */}
+          <text x={6} y={66} fill="var(--text-primary)" fontSize="12" fontWeight="600" fontFamily="JetBrains Mono, monospace">
             Iter 2
           </text>
           {showIter2 ? (
             <g>
-              <line
-                x1={xCenter(5)}
-                y1={62}
-                x2={xCenter(8)}
-                y2={62}
-                stroke="var(--status-hint)"
-                strokeWidth={2}
-                opacity={0.7}
-              />
+              <line x1={xCenter(5)} y1={62} x2={xCenter(8)} y2={62} stroke="var(--status-hint)" strokeWidth={2} opacity={0.7} />
               <circle cx={xCenter(6)} cy={62} r={10} fill="var(--status-hint)" />
-              <text
-                x={xCenter(6)}
-                y={66}
-                textAnchor="middle"
-                fill="var(--status-hint-fg)"
-                fontSize="11"
-                fontWeight="700"
-                fontFamily="JetBrains Mono, monospace"
-              >
+              <text x={xCenter(6)} y={66} textAnchor="middle" fill="var(--status-hint-fg)" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">
                 38
               </text>
             </g>
           ) : (
-            <text
-              x={xCenter(4)}
-              y={66}
-              textAnchor="middle"
-              fill="var(--text-secondary)"
-              fontSize="12"
-              fontFamily="DM Sans, sans-serif"
-            >
+            <text x={xCenter(4)} y={66} textAnchor="middle" fill="var(--text-secondary)" fontSize="12" fontFamily="DM Sans, sans-serif">
               —
             </text>
           )}
 
-          {/* Row 3: Iter 3 (low=5, high=5, mid=5) */}
-          <text
-            x={6}
-            y={102}
-            fill="var(--text-primary)"
-            fontSize="12"
-            fontWeight="600"
-            fontFamily="JetBrains Mono, monospace"
-          >
+          {/* Row 3: Iter 3 */}
+          <text x={6} y={102} fill="var(--text-primary)" fontSize="12" fontWeight="600" fontFamily="JetBrains Mono, monospace">
             Iter 3
           </text>
           {showIter3 ? (
             <g>
               <circle cx={xCenter(5)} cy={98} r={10.5} fill="var(--status-correct)" />
-              <text
-                x={xCenter(5)}
-                y={102}
-                textAnchor="middle"
-                fill="var(--status-correct-fg)"
-                fontSize="11"
-                fontWeight="700"
-                fontFamily="JetBrains Mono, monospace"
-              >
+              <text x={xCenter(5)} y={102} textAnchor="middle" fill="var(--status-correct-fg)" fontSize="11" fontWeight="700" fontFamily="JetBrains Mono, monospace">
                 31
               </text>
             </g>
           ) : (
-            <text
-              x={xCenter(4)}
-              y={102}
-              textAnchor="middle"
-              fill="var(--text-secondary)"
-              fontSize="12"
-              fontFamily="DM Sans, sans-serif"
-            >
+            <text x={xCenter(4)} y={102} textAnchor="middle" fill="var(--text-secondary)" fontSize="12" fontFamily="DM Sans, sans-serif">
               —
             </text>
           )}
         </svg>
       </div>
+
+      {/* Active Pin Scratchpad Toolbar (when status === 'active') */}
+      {status === 'active' && (
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-2.5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+              <Pin className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+              <span>Interactive Draft Scratchpad:</span>
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setActivePinTool((t) => (t === 'low' ? null : 'low'))}
+                className={`min-h-[32px] rounded-md px-2.5 text-xs font-semibold ${
+                  activePinTool === 'low'
+                    ? 'bg-[var(--accent-btn)] text-[var(--accent-fg)]'
+                    : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                }`}
+              >
+                {copy.pinLow} {pinnedIndices.low !== null ? `([${pinnedIndices.low}])` : ''}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePinTool((t) => (t === 'high' ? null : 'high'))}
+                className={`min-h-[32px] rounded-md px-2.5 text-xs font-semibold ${
+                  activePinTool === 'high'
+                    ? 'bg-[var(--accent-btn)] text-[var(--accent-fg)]'
+                    : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                }`}
+              >
+                {copy.pinHigh} {pinnedIndices.high !== null ? `([${pinnedIndices.high}])` : ''}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePinTool((t) => (t === 'mid' ? null : 'mid'))}
+                className={`min-h-[32px] rounded-md px-2.5 text-xs font-semibold ${
+                  activePinTool === 'mid'
+                    ? 'bg-[var(--accent-btn)] text-[var(--accent-fg)]'
+                    : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                }`}
+              >
+                {copy.pinMid} {pinnedIndices.mid !== null ? `([${pinnedIndices.mid}])` : ''}
+              </button>
+            </div>
+          </div>
+          {hasAnyPin && (
+            <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2">
+              <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                Selected: {pinnedIndices.low !== null ? `L=[${pinnedIndices.low}] ` : ''}
+                {pinnedIndices.high !== null ? `H=[${pinnedIndices.high}] ` : ''}
+                {pinnedIndices.mid !== null ? `M=[${pinnedIndices.mid}]` : ''}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleInsertPins}
+                  className="min-h-[32px] rounded-md bg-[var(--accent-btn)] px-3 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                >
+                  {copy.insertPinsBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPinnedIndices({ low: null, high: null, mid: null })}
+                  className="min-h-[32px] rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  {copy.clearPinsBtn}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* 9-Cell Interactive Array Grid */}
       <div className="grid grid-cols-9 gap-0.5 sm:gap-1.5" role="list" aria-label="Binary Search Array">
@@ -287,36 +325,40 @@ export function ArrayTraceBoard({
           const isMid1 = showIter1 && idx === 4;
           const isMid2 = showIter2 && idx === 6;
           const isMid3 = showIter3 && idx === 5;
-          const isDiscarded =
-            (leftDiscarded && idx <= 4) || (rightDiscarded && idx >= 6);
+          const isDiscarded = (leftDiscarded && idx <= 4) || (rightDiscarded && idx >= 6);
 
-          let cellClass =
-            'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]';
+          const isPinLow = pinnedIndices.low === idx;
+          const isPinHigh = pinnedIndices.high === idx;
+          const isPinMid = pinnedIndices.mid === idx;
+
+          let cellClass = 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]';
           let roleNote = '';
 
-          if (isMid3) {
-            cellClass =
-              'border-[var(--status-correct)] bg-[var(--status-correct-bg)] text-[var(--status-correct)] font-bold';
+          if (isPinLow || isPinHigh || isPinMid) {
+            cellClass = 'border-[var(--accent)] bg-[var(--tutor-surface)] text-[var(--accent)] font-bold ring-2 ring-[var(--accent)]/50';
+            roleNote = isPinLow ? 'L' : isPinHigh ? 'H' : 'M';
+          } else if (isMid3) {
+            cellClass = 'border-[var(--status-correct)] bg-[var(--status-correct-bg)] text-[var(--status-correct)] font-bold';
             roleNote = 'm3';
           } else if (isMid2) {
-            cellClass =
-              'border-[var(--status-hint)] bg-[var(--status-hint-bg)] text-[var(--status-hint)] font-bold';
+            cellClass = 'border-[var(--status-hint)] bg-[var(--status-hint-bg)] text-[var(--status-hint)] font-bold';
             roleNote = 'm2';
           } else if (isMid1) {
-            cellClass =
-              'border-[var(--accent)] bg-[var(--bg-muted)] text-[var(--accent)] font-bold';
+            cellClass = 'border-[var(--accent)] bg-[var(--bg-muted)] text-[var(--accent)] font-bold';
             roleNote = 'm1';
           } else if (isDiscarded) {
-            cellClass =
-              'border-[var(--border-subtle)] bg-[var(--bg-muted)] text-[var(--text-secondary)] line-through';
+            cellClass = 'border-[var(--border-subtle)] bg-[var(--bg-muted)] text-[var(--text-secondary)] line-through';
           }
 
           return (
             <div
               key={val}
               role="listitem"
-              aria-label={`Index ${idx}, value ${val}${roleNote ? `, verified ${roleNote}` : ''}`}
-              className={`flex flex-col items-center justify-between rounded-lg border px-0.5 py-2 text-center transition-colors sm:px-1 ${cellClass}`}
+              onClick={() => handleCellClick(idx)}
+              title={status === 'active' && activePinTool ? `Click to pin ${activePinTool} at index ${idx}` : undefined}
+              className={`flex flex-col items-center justify-between rounded-lg border px-0.5 py-2 text-center transition-colors sm:px-1 ${
+                status === 'active' && activePinTool ? 'cursor-pointer hover:border-[var(--accent)]' : ''
+              } ${cellClass}`}
             >
               <span className="font-mono text-[10px] tabular-nums text-[var(--text-secondary)]">
                 {idx}
@@ -332,21 +374,18 @@ export function ArrayTraceBoard({
         })}
       </div>
 
-      {/* Verification Legend (unboxed text with · separators, zero spoilers for unverified steps) */}
+      {/* Verification Legend */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
         <span>
-          <strong className="font-mono text-[var(--accent)]">m1</strong> ={' '}
-          {showIter1 ? 'mid 4 (23)' : copy.iter1MidLabel}
+          <strong className="font-mono text-[var(--accent)]">m1</strong> = {showIter1 ? 'mid 4 (23)' : copy.iter1MidLabel}
         </span>
         <span aria-hidden="true">·</span>
         <span>
-          <strong className="font-mono text-[var(--status-hint)]">m2</strong> ={' '}
-          {showIter2 ? 'mid 6 (38)' : copy.iter2MidLabel}
+          <strong className="font-mono text-[var(--status-hint)]">m2</strong> = {showIter2 ? 'mid 6 (38)' : copy.iter2MidLabel}
         </span>
         <span aria-hidden="true">·</span>
         <span>
-          <strong className="font-mono text-[var(--status-correct)]">m3</strong> ={' '}
-          {showIter3 ? 'mid 5 (31)' : copy.iter3MidLabel}
+          <strong className="font-mono text-[var(--status-correct)]">m3</strong> = {showIter3 ? 'mid 5 (31)' : copy.iter3MidLabel}
         </span>
         <span aria-hidden="true">·</span>
         <span>
@@ -380,14 +419,23 @@ export function ArrayTraceBoard({
         <p className="text-xs text-[var(--text-secondary)]">{copy.spoilerNote}</p>
       )}
 
-      {/* Completed-Run Interactive Stepper, Reference Table & Efficiency Comparison */}
+      {/* Completed-Run Interactive Stepper, Play/Pause, Reference Table & Efficiency Comparison */}
       {showFullBoard && (
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               {copy.referenceTableTitle}
             </h3>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsPlayingReplay((p) => !p)}
+                aria-label={isPlayingReplay ? copy.pauseReplay : copy.playReplay}
+                className="inline-flex min-h-[40px] items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
+              >
+                {isPlayingReplay ? <Pause className="h-3.5 w-3.5" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
+                <span className="hidden sm:inline">{isPlayingReplay ? copy.pauseReplay : copy.playReplay}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setReplayStep((s) => Math.max(1, s - 1))}
@@ -397,7 +445,7 @@ export function ArrayTraceBoard({
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="px-2 font-mono text-xs tabular-nums text-[var(--text-primary)]">
+              <span className="px-1.5 font-mono text-xs tabular-nums text-[var(--text-primary)]">
                 {copy.stepperLabel}: {replayStep}/3
               </span>
               <button

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrayTraceBoard } from './components/ArrayTraceBoard';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ExtensionSimulator } from './components/ExtensionSimulator';
 import { ProblemBanner } from './components/ProblemBanner';
 import { TutorDialogue } from './components/TutorDialogue';
 import { MAX_TURNS, UI_COPY } from './data/conceptCard';
@@ -77,6 +78,7 @@ function loadHistory(): CompletedRunRecord[] {
 
 export default function App() {
   const [prefs, setPrefs] = useState<StoredPrefs>(loadPrefs);
+  const [activeTab, setActiveTab] = useState<'tutor' | 'simulator'>('tutor');
   const [runState, setRunState] = useState<RunState>(loadSavedRunState);
   const [history, setHistory] = useState<CompletedRunRecord[]>(loadHistory);
   const [draft, setDraft] = useState<string>('');
@@ -99,7 +101,7 @@ export default function App() {
     try {
       window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage errors
     }
   }, [prefs]);
 
@@ -108,7 +110,7 @@ export default function App() {
     try {
       window.localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(runState));
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage errors
     }
   }, [runState]);
 
@@ -117,7 +119,7 @@ export default function App() {
     try {
       window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history.slice(0, 5)));
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage errors
     }
   }, [history]);
 
@@ -228,7 +230,6 @@ export default function App() {
         guard,
       });
 
-      // Deterministic local paths that do not need an LLM round-trip when empty or explicit Show Solution
       if (
         guard.classification === 'EMPTY' ||
         guard.classification === 'PLAIN_SHOW_SOLUTION'
@@ -299,7 +300,7 @@ export default function App() {
             const errJson = (await res.json()) as { error?: string; details?: string };
             errText = errJson.details || errJson.error || errText;
           } catch {
-            // Keep HTTP status text
+            // Keep status text
           }
           throw new Error(errText);
         }
@@ -394,6 +395,10 @@ export default function App() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const handleInsertPins = useCallback((text: string) => {
+    setDraft((prev) => (prev ? `${prev} ${text}` : text));
+  }, []);
+
   const copy = UI_COPY[prefs.language];
 
   return (
@@ -404,6 +409,8 @@ export default function App() {
         turns={runState.turns}
         hintsUsed={runState.hintsUsed}
         clarificationUsed={runState.clarificationUsed}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
         onToggleLanguage={(lang) => setPrefs((p) => ({ ...p, language: lang }))}
         onToggleTheme={() =>
           setPrefs((p) => ({ ...p, theme: p.theme === 'light' ? 'dark' : 'light' }))
@@ -411,38 +418,45 @@ export default function App() {
       />
 
       <main className="mx-auto max-w-[1360px] px-3 py-4 sm:px-6 sm:py-6">
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <ErrorBoundary language={prefs.language}>
-              <ArrayTraceBoard
-                key={runState.runId}
-                language={prefs.language}
-                status={runState.status}
-                verifiedSteps={runState.verifiedSteps}
-              />
-            </ErrorBoundary>
-          </div>
+        {activeTab === 'simulator' ? (
+          <ErrorBoundary language={prefs.language}>
+            <ExtensionSimulator language={prefs.language} />
+          </ErrorBoundary>
+        ) : (
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <ErrorBoundary language={prefs.language}>
+                <ArrayTraceBoard
+                  key={runState.runId}
+                  language={prefs.language}
+                  status={runState.status}
+                  verifiedSteps={runState.verifiedSteps}
+                  onInsertPins={handleInsertPins}
+                />
+              </ErrorBoundary>
+            </div>
 
-          <div className="lg:col-span-7">
-            <ErrorBoundary language={prefs.language}>
-              <TutorDialogue
-                language={prefs.language}
-                state={runState}
-                history={history}
-                draft={draft}
-                isSubmitting={isSubmitting}
-                speakingTurnId={speakingTurnId}
-                onDraftChange={setDraft}
-                onSubmitAttempt={handleSubmitAttempt}
-                onShowSolution={handleShowSolution}
-                onStartNewRun={handleStartNewRun}
-                onCopySummary={handleCopySummary}
-                onDownloadSummary={handleDownloadSummary}
-                onSpeakText={handleSpeakText}
-              />
-            </ErrorBoundary>
+            <div className="lg:col-span-7">
+              <ErrorBoundary language={prefs.language}>
+                <TutorDialogue
+                  language={prefs.language}
+                  state={runState}
+                  history={history}
+                  draft={draft}
+                  isSubmitting={isSubmitting}
+                  speakingTurnId={speakingTurnId}
+                  onDraftChange={setDraft}
+                  onSubmitAttempt={handleSubmitAttempt}
+                  onShowSolution={handleShowSolution}
+                  onStartNewRun={handleStartNewRun}
+                  onCopySummary={handleCopySummary}
+                  onDownloadSummary={handleDownloadSummary}
+                  onSpeakText={handleSpeakText}
+                />
+              </ErrorBoundary>
+            </div>
           </div>
-        </div>
+        )}
       </main>
 
       <footer className="mx-auto max-w-[1360px] px-3 pb-6 pt-1 text-center text-xs text-[var(--text-secondary)] sm:px-6">
