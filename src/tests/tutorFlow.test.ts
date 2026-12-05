@@ -1,7 +1,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Request, Response } from 'express';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+const { generateContentMock } = vi.hoisted(() => ({
+  generateContentMock: vi.fn(),
+}));
+
+vi.mock('@google/genai', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@google/genai')>();
+  class MockGoogleGenAI {
+    models = {
+      generateContent: generateContentMock,
+    };
+  }
+  return {
+    ...actual,
+    GoogleGenAI: MockGoogleGenAI,
+  };
+});
+
 import { handleTutorRequest, resolveApiKeys } from '../../api/tutor';
 import { QUICK_CHECK_CHIPS, SAMPLE_PRESETS } from '../data/conceptCard';
 import { buildStudySummaryText } from '../logic/exportSummary';
@@ -654,6 +672,64 @@ describe('API /api/tutor Validation, Key Guard & Rate Limit', () => {
     const out26 = mock26.getResult();
     expect(out26.statusCode).toBe(429);
     expect(out26.headers['retry-after']).toBe('60');
+
+    restoreEnvVar('GEMINI_API_KEY', oldKey);
+    restoreEnvVar('GEMINI_API_KEYS', oldPool);
+    restoreEnvVar('GEMINI_API_KEY_1', oldK1);
+    restoreEnvVar('GEMINI_API_KEY_2', oldK2);
+    restoreEnvVar('GEMINI_API_KEY_3', oldK3);
+  });
+
+  it('Returns 502 cleanly when upstream GoogleGenAI calls fail across the fallback model chain', async () => {
+    const oldKey = process.env.GEMINI_API_KEY;
+    const oldPool = process.env.GEMINI_API_KEYS;
+    const oldK1 = process.env.GEMINI_API_KEY_1;
+    const oldK2 = process.env.GEMINI_API_KEY_2;
+    const oldK3 = process.env.GEMINI_API_KEY_3;
+
+    process.env.GEMINI_API_KEY = 'provider-failure-test-key';
+    process.env.GEMINI_API_KEYS = '';
+    delete process.env.GEMINI_API_KEY_1;
+    delete process.env.GEMINI_API_KEY_2;
+    delete process.env.GEMINI_API_KEY_3;
+
+    generateContentMock.mockReset();
+    generateContentMock.mockRejectedValue(new Error('503 Upstream Gemini service unavailable'));
+
+    const req = {
+      method: 'POST',
+      headers: { 'x-forwarded-for': '203.0.113.88' },
+      body: {
+        learnerMessage: 'provider failure test: mid is 4 at iteration 1',
+        turnNumber: 1,
+        hintsUsed: 0,
+        clarificationUsed: false,
+        allowedActions: ['HINT_1'],
+        language: 'en',
+        priorTurns: [],
+        localVerifiedSteps: {
+          hasInitBounds: false,
+          hasIter1Mid4: true,
+          hasLowUpdate5: false,
+          hasIter2Mid6: false,
+          hasHighUpdate5: false,
+          hasIter3Mid5: false,
+          hasInspectedCount3: false,
+        },
+        localMisconception: 'INCOMPLETE_TRACE',
+      },
+    } as unknown as Request;
+
+    const mock = createMockRes();
+    await handleTutorRequest(req, mock.res);
+    const out = mock.getResult();
+
+    expect(generateContentMock).toHaveBeenCalledTimes(3);
+    expect(out.statusCode).toBe(502);
+    expect(out.headers['cache-control']).toBe('private, no-store');
+    expect(out.jsonBody).toMatchObject({
+      error: 'Upstream tutor model unavailable',
+    });
 
     restoreEnvVar('GEMINI_API_KEY', oldKey);
     restoreEnvVar('GEMINI_API_KEYS', oldPool);

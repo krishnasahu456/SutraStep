@@ -195,14 +195,7 @@ export function ArrayTraceBoard({
             : null;
   const activeMidPtr =
     status === 'active'
-      ? pinnedIndices.mid ??
-        (arenaActive && arenaLow <= arenaHigh
-          ? Math.floor((arenaLow + arenaHigh) / 2)
-          : pinnedIndices.low !== null &&
-              pinnedIndices.high !== null &&
-              pinnedIndices.low <= pinnedIndices.high
-            ? Math.floor((pinnedIndices.low + pinnedIndices.high) / 2)
-            : null)
+      ? pinnedIndices.mid
       : showFullBoard
         ? REFERENCE_ITERATIONS[replayStep - 1].mid
         : showIter3
@@ -454,7 +447,7 @@ export function ArrayTraceBoard({
               {isHi ? 'खोज क्षेत्र कटौती (Range Eliminated)' : 'Search Range Eliminated'}
             </span>
             <span className="font-mono font-bold tabular-nums text-[var(--accent)]">
-              {cutCount} {isHi ? 'हटाए गए' : 'cut'} ({cutPct}%)
+              {cutCount}/9 {isHi ? 'हटाए गए' : 'eliminated'}
             </span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
@@ -547,7 +540,7 @@ export function ArrayTraceBoard({
             } else if (isMid) {
               cellClass =
                 'border-2 border-[var(--ptr-mid)] bg-[var(--ptr-mid-bg)] text-[var(--ptr-mid-text)] font-bold';
-              badgeClass = 'bg-[var(--ptr-mid)] text-white';
+              badgeClass = 'bg-[var(--ptr-mid-badge)] text-white';
               roleNote = ptrTags.join('/');
               compactRoleNote = compactPtrTags.join('/');
             } else if (isLow) {

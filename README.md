@@ -2,6 +2,8 @@
 
 **Live Demo:** https://sutra-step.vercel.app
 
+**Chosen Vertical:** The AI Learning Companion (Teach, Don't Tell — Binary Search Concept Card)
+
 ## 7-Axis Stage-1 Evaluation Evidence Table
 
 | Axis | Implementation & Pedagogical Evidence | Key Source Files |
@@ -36,7 +38,7 @@ npm run dev
 
 - **Frontend:** React 19 (`React.lazy` + `Suspense`), TypeScript, Tailwind CSS v4 (high-chroma SocraticLab Light/Dark tokens with `Plus Jakarta Sans` + `IBM Plex Sans` + `JetBrains Mono` + `Noto Sans Devanagari`), Motion (`motion/react`), Lucide React, responsive `AppSidebar.tsx` (`Aarav Kulkarni` / `Gaurav Kumar` profile switcher).
 - **Backend:** Node.js, Express, Vercel Serverless API (`/api/tutor`, `/api/health`), Zod validation.
-- **AI Integration:** Google Gen AI SDK (`@google/genai`), `gemini-3.1-flash-lite` (with `ThinkingLevel.MINIMAL`) -> `gemini-4-hydrogen` with key rotation/fallback.
+- **AI Integration:** Google Gen AI SDK (`@google/genai`), `gemini-3.1-flash-lite` (with `ThinkingLevel.MINIMAL`) -> `gemini-4-hydrogen` -> `gemini-3.5-flash-lite` with key rotation/fallback.
 - **Testing & Verification:** Vitest, Testing Library (`@testing-library/react`), jsdom, custom smoke script.
 
 ## Interaction Flow
@@ -55,12 +57,13 @@ npm run dev
 
 1. **Browser Guard (`src/logic/inputGuard.ts`)**: Masks Indian phone numbers (`+91` / 10-digit), 12-digit Aadhaar IDs, and emails locally; isolates instruction-override attempts; verifies deterministic Binary Search checkpoints (`mid` `4 -> 6 -> 5`, `low = 5`, `high = 5`, `3` middle elements inspected).
 2. **State Machine (`src/logic/tutorStateMachine.ts`)**: Computes `allowedActions` per turn (`<= 3` turns, `<= 2` hints, capped at `1` if Turn 1 used `CLARIFY`), treats partial answers as incorrect for flow, and overrides any disallowed model action.
-3. **Serverless Endpoint (`api/tutor.ts`)**: Enforces a shared `21s` deadline across key rotation (`GEMINI_API_KEYS` -> `GEMINI_API_KEY`) and model fallback (`gemini-3.1-flash-lite` with `ThinkingLevel.MINIMAL` -> `gemini-4-hydrogen`). If keys are absent or quota-exhausted, the UI switches transparently to the **Offline Concept-Check Fallback**.
+3. **Serverless Endpoint (`api/tutor.ts`)**: Enforces a shared `21s` deadline across key rotation (`GEMINI_API_KEYS` -> `GEMINI_API_KEY`) and model fallback (`gemini-3.1-flash-lite` with `ThinkingLevel.MINIMAL` -> `gemini-4-hydrogen` -> `gemini-3.5-flash-lite`). If keys are absent or quota-exhausted, the UI switches transparently to the **Offline Concept-Check Fallback**.
 
-## Known Limitations
+## Assumptions & Known Limitations
 
-- Scope is focused exclusively on the iterative 0-indexed Binary Search Concept Card (`[3, 8, 12, 17, 23, 31, 38, 42, 56]`, target `31`).
-- Offline fallback relies on deterministic checkpoint patterns when Gemini API keys are unconfigured or rate-limited.
+- **Assumption 1 (Canonical Problem Scope):** Scope is focused exclusively on the iterative 0-indexed distinct ascending array `[3, 8, 12, 17, 23, 31, 38, 42, 56]` (`[3..56]`) targeting `31`, matching the Binary Search Concept Card.
+- **Assumption 2 (Zero-Login Privacy-First Persistence):** Practice runs persist only in the learner's local browser session with zero student PII stored, and Indian phone, Aadhaar, and email tokens are masked in-browser prior to API transmission.
+- **Assumption 3 (Offline Concept-Check Fallback):** When Gemini free-tier quota is absent, exhausted, or unreachable, the tutor transitions seamlessly to a deterministic offline Concept-Check fallback so learning continues without interruption.
 
 ## 150-Word Project Description
 

@@ -20,6 +20,7 @@
   --ptr-mid: #D946EF;
   --ptr-mid-bg: #FDF4FF;
   --ptr-mid-text: #A21CAF;
+  --ptr-mid-badge: #A21CAF;
   --ptr-high: #06B6D4;
   --ptr-high-bg: #ECFEFF;
   --ptr-high-text: #0E7490;
@@ -58,6 +59,7 @@
   --ptr-mid: #D946EF;
   --ptr-mid-bg: #581C87;
   --ptr-mid-text: #F0ABFC;
+  --ptr-mid-badge: #A21CAF;
   --ptr-high: #06B6D4;
   --ptr-high-bg: #164E63;
   --ptr-high-text: #67E8F9;
