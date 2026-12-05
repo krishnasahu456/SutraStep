@@ -146,7 +146,7 @@ export const SAMPLE_PRESETS: readonly SamplePreset[] = [
   },
   {
     id: 'preset_2',
-    shortLabelEn: 'Preset 2: Partial Trace',
+    shortLabelEn: 'Preset 2: Hinglish Partial Trace',
     shortLabelHi: 'प्रारूप 2: आंशिक विश्लेषण (Partial Trace)',
     tagEn: 'Partial trace without bounds',
     tagHi: 'सीमा अद्यतन के बिना आंशिक ट्रेस',

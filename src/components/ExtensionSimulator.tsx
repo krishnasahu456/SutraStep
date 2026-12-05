@@ -36,7 +36,7 @@ function simulateBinarySearch(prob: ExtensionProblem): SimStep[] {
       midValue: -1,
       formula: 'Array is empty',
       comparisonEn: 'Empty array -> Return -1',
-      comparisonHi: 'Khaali array -> -1',
+      comparisonHi: 'रिक्त सरणी -> -1 लौटाएँ',
       done: true,
       foundIndex: -1,
       isTerminatedEmpty: true,

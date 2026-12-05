@@ -1,5 +1,6 @@
 import { AnimatePresence, domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { AppSidebar } from './components/AppSidebar';
 import { ArrayTraceBoard } from './components/ArrayTraceBoard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ProblemBanner, type WorkspaceTab } from './components/ProblemBanner';
@@ -99,6 +100,7 @@ function getInitialTabFromUrl(): WorkspaceTab {
 export default function App() {
   const [prefs, setPrefs] = useState<StoredPrefs>(loadPrefs);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(getInitialTabFromUrl);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
   const [runState, setRunState] = useState<RunState>(loadSavedRunState);
   const [history, setHistory] = useState<CompletedRunRecord[]>(loadHistory);
   const [draft, setDraft] = useState<string>('');
@@ -449,114 +451,125 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <LazyMotion features={domAnimation}>
-        <div className="min-h-screen text-[var(--text-primary)]">
-          <ProblemBanner
+        <div className="flex min-h-screen text-[var(--text-primary)]">
+          <AppSidebar
             language={prefs.language}
-            theme={prefs.theme}
-            turns={isSubmitting ? Math.min(MAX_TURNS, runState.turns + 1) : runState.turns}
-            hintsUsed={runState.hintsUsed}
-            clarificationUsed={runState.clarificationUsed}
             activeTab={activeTab}
+            runState={runState}
+            mobileOpen={mobileSidebarOpen}
+            onCloseMobile={() => setMobileSidebarOpen(false)}
             onTabChange={setActiveTab}
-            onToggleLanguage={(lang) => setPrefs((p) => ({ ...p, language: lang }))}
-            onToggleTheme={() =>
-              setPrefs((p) => ({ ...p, theme: p.theme === 'light' ? 'dark' : 'light' }))
-            }
           />
 
-          <main className="mx-auto max-w-[1360px] px-3 py-4 sm:px-6 sm:py-6">
-            <AnimatePresence mode="wait">
-              {activeTab === 'simulator' ? (
-                <m.div
-                  key="simulator"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16 }}
-                >
-                  <ErrorBoundary language={prefs.language}>
-                    <Suspense
-                      fallback={
-                        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--text-secondary)]">
-                          Loading Trace Simulator…
-                        </div>
-                      }
-                    >
-                      <ExtensionSimulator language={prefs.language} />
-                    </Suspense>
-                  </ErrorBoundary>
-                </m.div>
-              ) : activeTab === 'architecture' ? (
-                <m.div
-                  key="architecture"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16 }}
-                >
-                  <ErrorBoundary language={prefs.language}>
-                    <Suspense
-                      fallback={
-                        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--text-secondary)]">
-                          Loading Architecture &amp; Card…
-                        </div>
-                      }
-                    >
-                      <ArchitectureView language={prefs.language} runState={runState} />
-                    </Suspense>
-                  </ErrorBoundary>
-                </m.div>
-              ) : (
-                <m.div
-                  key="tutor"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16 }}
-                  className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12"
-                >
-                  <div className="lg:col-span-5">
-                    <ErrorBoundary language={prefs.language}>
-                      <ArrayTraceBoard
-                        key={runState.runId}
-                        language={prefs.language}
-                        status={runState.status}
-                        verifiedSteps={runState.verifiedSteps}
-                        turns={runState.turns}
-                        onInsertPins={handleInsertPins}
-                      />
-                    </ErrorBoundary>
-                  </div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <ProblemBanner
+              language={prefs.language}
+              theme={prefs.theme}
+              turns={isSubmitting ? Math.min(MAX_TURNS, runState.turns + 1) : runState.turns}
+              hintsUsed={runState.hintsUsed}
+              clarificationUsed={runState.clarificationUsed}
+              onToggleLanguage={(lang) => setPrefs((p) => ({ ...p, language: lang }))}
+              onToggleTheme={() =>
+                setPrefs((p) => ({ ...p, theme: p.theme === 'light' ? 'dark' : 'light' }))
+              }
+              onStartNewRun={handleStartNewRun}
+              onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+            />
 
-                  <div className="lg:col-span-7">
+            <main className="mx-auto w-full max-w-[1320px] flex-1 px-3 py-4 sm:px-6 sm:py-6">
+              <AnimatePresence mode="wait">
+                {activeTab === 'simulator' ? (
+                  <m.div
+                    key="simulator"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16 }}
+                  >
                     <ErrorBoundary language={prefs.language}>
-                      <TutorDialogue
-                        language={prefs.language}
-                        state={runState}
-                        history={history}
-                        draft={draft}
-                        isSubmitting={isSubmitting}
-                        optimisticMessage={optimisticMessage}
-                        speakingTurnId={speakingTurnId}
-                        onDraftChange={setDraft}
-                        onSubmitAttempt={handleSubmitAttempt}
-                        onShowSolution={handleShowSolution}
-                        onStartNewRun={handleStartNewRun}
-                        onCopySummary={handleCopySummary}
-                        onDownloadSummary={handleDownloadSummary}
-                        onSpeakText={handleSpeakText}
-                      />
+                      <Suspense
+                        fallback={
+                          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--text-secondary)]">
+                            Loading Trace Simulator…
+                          </div>
+                        }
+                      >
+                        <ExtensionSimulator language={prefs.language} />
+                      </Suspense>
                     </ErrorBoundary>
-                  </div>
-                </m.div>
-              )}
-            </AnimatePresence>
-          </main>
+                  </m.div>
+                ) : activeTab === 'architecture' ? (
+                  <m.div
+                    key="architecture"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16 }}
+                  >
+                    <ErrorBoundary language={prefs.language}>
+                      <Suspense
+                        fallback={
+                          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--text-secondary)]">
+                            Loading Architecture &amp; Card…
+                          </div>
+                        }
+                      >
+                        <ArchitectureView language={prefs.language} runState={runState} />
+                      </Suspense>
+                    </ErrorBoundary>
+                  </m.div>
+                ) : (
+                  <m.div
+                    key="tutor"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16 }}
+                    className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12"
+                  >
+                    <div className="lg:col-span-6">
+                      <ErrorBoundary language={prefs.language}>
+                        <ArrayTraceBoard
+                          key={runState.runId}
+                          language={prefs.language}
+                          status={runState.status}
+                          verifiedSteps={runState.verifiedSteps}
+                          turns={runState.turns}
+                          onInsertPins={handleInsertPins}
+                        />
+                      </ErrorBoundary>
+                    </div>
 
-          <footer className="mx-auto max-w-[1360px] px-3 pb-6 pt-1 text-center text-xs text-[var(--text-secondary)] sm:px-6">
-            {copy.brandTitle} · {copy.problemLabel}: [3, 8, 12, 17, 23, 31, 38, 42, 56] ·{' '}
-            {copy.targetLabel} 31
-          </footer>
+                    <div className="lg:col-span-6">
+                      <ErrorBoundary language={prefs.language}>
+                        <TutorDialogue
+                          language={prefs.language}
+                          state={runState}
+                          history={history}
+                          draft={draft}
+                          isSubmitting={isSubmitting}
+                          optimisticMessage={optimisticMessage}
+                          speakingTurnId={speakingTurnId}
+                          onDraftChange={setDraft}
+                          onSubmitAttempt={handleSubmitAttempt}
+                          onShowSolution={handleShowSolution}
+                          onStartNewRun={handleStartNewRun}
+                          onCopySummary={handleCopySummary}
+                          onDownloadSummary={handleDownloadSummary}
+                          onSpeakText={handleSpeakText}
+                        />
+                      </ErrorBoundary>
+                    </div>
+                  </m.div>
+                )}
+              </AnimatePresence>
+            </main>
+
+            <footer className="mx-auto w-full max-w-[1320px] px-3 pb-6 pt-1 text-center text-xs text-[var(--text-secondary)] sm:px-6">
+              {copy.brandTitle} · {copy.problemLabel}: [3, 8, 12, 17, 23, 31, 38, 42, 56] ·{' '}
+              {copy.targetLabel} 31
+            </footer>
+          </div>
         </div>
       </LazyMotion>
     </MotionConfig>

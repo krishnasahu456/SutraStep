@@ -3,68 +3,97 @@
 
 :root {
   color-scheme: light;
-  --bg-canvas: #F3F5F8;
+  --bg-canvas: #F8FAFC;
   --bg-surface: #FFFFFF;
-  --bg-muted: #EAEFF5;
-  --border-subtle: #C9D3E0;
+  --bg-muted: #F1F5F9;
+  --border-subtle: #E2E8F0;
   --text-primary: #0F172A;
   --text-secondary: #475569;
-  --accent: #0F4C81;
-  --accent-btn: #0F4C81;
-  --accent-hover: #0B3A63;
+  --accent: #6366F1;
+  --accent-btn: #6366F1;
+  --accent-hover: #6D28D9;
   --accent-fg: #FFFFFF;
-  --tutor-surface: #F0F6FC;
-  --status-correct: #0D7A43;
+  --tutor-surface: #EEF2FF;
+  --ptr-low: #F59E0B;
+  --ptr-low-bg: #FEF3C7;
+  --ptr-low-text: #B45309;
+  --ptr-mid: #D946EF;
+  --ptr-mid-bg: #FDF4FF;
+  --ptr-mid-text: #A21CAF;
+  --ptr-high: #06B6D4;
+  --ptr-high-bg: #ECFEFF;
+  --ptr-high-text: #0E7490;
+  --cut-color: #F43F5E;
+  --cut-border: #FDA4AF;
+  --cut-bg: #FFF1F2;
+  --cut-text: #64748B;
+  --status-correct: #10B981;
   --status-correct-bg: #ECFDF5;
+  --status-correct-text: #047857;
   --status-correct-fg: #FFFFFF;
-  --status-hint: #B45309;
+  --status-hint: #D97706;
   --status-hint-bg: #FFFBEB;
   --status-hint-fg: #FFFFFF;
-  --status-alert: #BE123C;
+  --status-alert: #E11D48;
   --status-alert-bg: #FFF1F2;
-  --grid-line: rgba(15, 23, 42, 0.035);
+  --grid-line: rgba(99, 102, 241, 0.035);
 }
 
 .dark {
   color-scheme: dark;
-  --bg-canvas: #090D14;
-  --bg-surface: #101722;
-  --bg-muted: #172130;
-  --border-subtle: #273549;
-  --text-primary: #EEF2F6;
+  --bg-canvas: #0B0F19;
+  --bg-surface: #111827;
+  --bg-muted: #1A2234;
+  --border-subtle: #273248;
+  --text-primary: #F1F5F9;
   --text-secondary: #94A3B8;
-  --accent: #38BDF8;
-  --accent-btn: #0369A1;
-  --accent-hover: #075985;
+  --accent: #818CF8;
+  --accent-btn: #6366F1;
+  --accent-hover: #7C3AED;
   --accent-fg: #FFFFFF;
-  --tutor-surface: #0F1E33;
-  --status-correct: #4ADE80;
-  --status-correct-bg: #0D261A;
-  --status-correct-fg: #051B11;
+  --tutor-surface: #171D36;
+  --ptr-low: #F59E0B;
+  --ptr-low-bg: #451A03;
+  --ptr-low-text: #FCD34D;
+  --ptr-mid: #D946EF;
+  --ptr-mid-bg: #581C87;
+  --ptr-mid-text: #F0ABFC;
+  --ptr-high: #06B6D4;
+  --ptr-high-bg: #164E63;
+  --ptr-high-text: #67E8F9;
+  --cut-color: #FB7185;
+  --cut-border: #881337;
+  --cut-bg: #2A1215;
+  --cut-text: #94A3B8;
+  --status-correct: #10B981;
+  --status-correct-bg: #064E3B;
+  --status-correct-text: #6EE7B7;
+  --status-correct-fg: #FFFFFF;
   --status-hint: #FBBF24;
   --status-hint-bg: #2A1E08;
   --status-hint-fg: #1A1102;
   --status-alert: #FB7185;
   --status-alert-bg: #2C1219;
-  --grid-line: rgba(238, 242, 246, 0.035);
+  --grid-line: rgba(129, 140, 248, 0.04);
 }
 
-button {
+button,
+select {
   cursor: pointer;
   touch-action: manipulation;
-  transition-property: color, background-color, border-color, transform, opacity;
+  transition-property: color, background-color, border-color, transform, opacity, box-shadow;
   transition-duration: 150ms;
-  transition-timing-function: ease;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .shadow-xs {
-  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
 }
 
 html {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: 'IBM Plex Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'IBM Plex Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
@@ -74,9 +103,9 @@ body {
   background-image:
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-size: 28px 28px;
   color: var(--text-primary);
-  font-family: 'IBM Plex Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'IBM Plex Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
@@ -90,11 +119,11 @@ h1,
 h2,
 h3,
 .font-display {
-  font-family: 'IBM Plex Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'IBM Plex Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
 }
 
 .font-editorial {
-  font-family: 'Newsreader', 'Noto Sans Devanagari', Georgia, serif;
+  font-family: 'Plus Jakarta Sans', 'IBM Plex Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
 }
 
 .font-mono {
