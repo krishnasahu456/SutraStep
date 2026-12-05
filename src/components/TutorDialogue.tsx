@@ -1,4 +1,6 @@
 import {
+  ArrowLeft,
+  ArrowRight,
   Check,
   ChevronDown,
   ChevronUp,
@@ -13,6 +15,7 @@ import {
 import { m } from 'motion/react';
 import { useMemo, useState, type DragEvent } from 'react';
 import {
+  GFG_STEPS,
   MAX_INPUT_CHARS,
   MISCONCEPTION_LABELS,
   QUICK_CHECK_CHIPS,
@@ -103,6 +106,7 @@ export function TutorDialogue({
   const [copied, setCopied] = useState(false);
   const [dropWarning, setDropWarning] = useState<string | null>(null);
   const [judgeResults, setJudgeResults] = useState<JudgeScenarioResult[] | null>(null);
+  const [activeGfgStep, setActiveGfgStep] = useState<1 | 2 | 3 | 4>(4);
 
   const isCompleted = state.status !== 'active';
   const piiPreview = useMemo(() => scrubPII(draft), [draft]);
@@ -239,6 +243,200 @@ export function TutorDialogue({
       <div className="my-4 flex-1 space-y-4 overflow-y-auto pr-0.5">
         {state.messages.length === 0 && !optimisticMessage ? (
           <div className="space-y-4 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-4">
+            {/* GeeksforGeeks 4-Step Interactive Visual Guide */}
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-4 shadow-xs">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded bg-[var(--accent-btn)] text-[10px] font-bold text-white">
+                    GFG
+                  </span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                    {language === 'hi'
+                      ? '4-चरणीय दृश्य संकल्पना गाइड (GFG Visual Guide)'
+                      : '4-Step Visual Learning Funnel (GFG Guide)'}
+                  </span>
+                </div>
+                <span className="text-[11px] font-mono font-medium text-[var(--text-secondary)]">
+                  Step {activeGfgStep}/4
+                </span>
+              </div>
+
+              {/* 4-Step Tab Navigation */}
+              <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="tablist">
+                {GFG_STEPS.map((gfg) => {
+                  const isActive = activeGfgStep === gfg.step;
+                  return (
+                    <button
+                      key={gfg.step}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveGfgStep(gfg.step)}
+                      className={`flex min-h-[44px] flex-col items-center justify-center rounded-md border px-2 py-1.5 text-center transition-all ${
+                        isActive
+                          ? 'border-[var(--accent)] bg-[var(--accent)]/10 font-bold text-[var(--accent)] shadow-xs ring-1 ring-[var(--accent)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <span className="text-xs font-semibold leading-tight">
+                        {language === 'hi' ? gfg.shortLabelHi : gfg.shortLabelEn}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Active Step Panel */}
+              <div className="mt-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-3 text-xs">
+                {activeGfgStep === 1 && (
+                  <div className="space-y-2">
+                    <div className="font-semibold text-[var(--text-primary)]">
+                      {language === 'hi' ? GFG_STEPS[0].titleHi : GFG_STEPS[0].titleEn}
+                    </div>
+                    <p className="text-[var(--text-secondary)] leading-relaxed">
+                      {language === 'hi' ? GFG_STEPS[0].descriptionHi : GFG_STEPS[0].descriptionEn}
+                    </p>
+                    <div className="mt-2 space-y-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 font-mono text-[11px]">
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[var(--text-secondary)]">
+                        <span>Linear Scan (एक-एक करके):</span>
+                        <span className="font-bold text-amber-600 dark:text-amber-400">
+                          6 checks (3 → 8 → 12 → 17 → 23 → 31)
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[var(--text-secondary)]">
+                        <span>Binary Search (द्वि-आधारी):</span>
+                        <span className="font-bold text-[var(--status-correct)]">
+                          3 checks (mid=4: 23 → mid=6: 38 → mid=5: 31)
+                        </span>
+                      </div>
+                      <div className="pt-1 text-center font-sans font-semibold text-[var(--accent)]">
+                        ⚡ {language === 'hi' ? GFG_STEPS[0].keyVisualHi : GFG_STEPS[0].keyVisualEn}
+                      </div>
+                    </div>
+                    <div className="flex justify-end pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setActiveGfgStep(2)}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded bg-[var(--accent-btn)] px-3 py-1 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+                      >
+                        <span>{language === 'hi' ? 'अगला: दृष्टिकोण (Step 2)' : 'Next: Intuition (Step 2)'}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {activeGfgStep === 2 && (
+                  <div className="space-y-2">
+                    <div className="font-semibold text-[var(--text-primary)]">
+                      {language === 'hi' ? GFG_STEPS[1].titleHi : GFG_STEPS[1].titleEn}
+                    </div>
+                    <p className="text-[var(--text-secondary)] leading-relaxed">
+                      {language === 'hi' ? GFG_STEPS[1].descriptionHi : GFG_STEPS[1].descriptionEn}
+                    </p>
+                    <div className="mt-2 space-y-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 font-mono text-[11px]">
+                      <div className="text-[var(--text-secondary)]">
+                        <strong>Pass 1:</strong> 0..8 (9 items) → inspect mid 4 (23 &lt; 31) →{' '}
+                        <span className="font-bold text-red-500">Discard 0..4 (5 items cut!)</span>
+                      </div>
+                      <div className="text-[var(--text-secondary)]">
+                        <strong>Pass 2:</strong> 5..8 (4 items) → inspect mid 6 (38 &gt; 31) →{' '}
+                        <span className="font-bold text-red-500">Discard 6..8 (3 items cut!)</span>
+                      </div>
+                      <div className="text-[var(--text-secondary)]">
+                        <strong>Pass 3:</strong> 5..5 (1 item) → inspect mid 5 (31 == 31) →{' '}
+                        <span className="font-bold text-[var(--status-correct)]">
+                          Target Match at index 5!
+                        </span>
+                      </div>
+                      <div className="pt-1 text-center font-sans font-semibold text-[var(--accent)]">
+                        ✂️ {language === 'hi' ? GFG_STEPS[1].keyVisualHi : GFG_STEPS[1].keyVisualEn}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setActiveGfgStep(1)}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)]"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{language === 'hi' ? 'पिछला (Step 1)' : 'Back (Step 1)'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveGfgStep(3)}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded bg-[var(--accent-btn)] px-3 py-1 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+                      >
+                        <span>{language === 'hi' ? 'अगला: कलन विधि (Step 3)' : 'Next: Algorithm (Step 3)'}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {activeGfgStep === 3 && (
+                  <div className="space-y-2">
+                    <div className="font-semibold text-[var(--text-primary)]">
+                      {language === 'hi' ? GFG_STEPS[2].titleHi : GFG_STEPS[2].titleEn}
+                    </div>
+                    <p className="text-[var(--text-secondary)] leading-relaxed">
+                      {language === 'hi' ? GFG_STEPS[2].descriptionHi : GFG_STEPS[2].descriptionEn}
+                    </p>
+                    <div className="mt-2 space-y-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 font-mono text-[11px]">
+                      <div>
+                        • <strong>Rule 1 (Mid):</strong>{' '}
+                        <code className="text-[var(--text-primary)]">mid = floor((low + high) / 2)</code>
+                      </div>
+                      <div>
+                        • <strong>Rule 2 (Boundary):</strong>{' '}
+                        <code className="text-[var(--text-primary)]">
+                          array[mid] &lt; target ? low = mid + 1 : high = mid - 1
+                        </code>
+                      </div>
+                      <div>
+                        • <strong>Rule 3 (Stop):</strong>{' '}
+                        <code className="text-[var(--text-primary)]">
+                          array[mid] == target || low &gt; high
+                        </code>
+                      </div>
+                      <div className="pt-1 text-center font-sans font-semibold text-[var(--accent)]">
+                        🎯 {language === 'hi' ? GFG_STEPS[2].keyVisualHi : GFG_STEPS[2].keyVisualEn}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setActiveGfgStep(2)}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)]"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{language === 'hi' ? 'पिछला (Step 2)' : 'Back (Step 2)'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveGfgStep(4)}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded bg-[var(--accent-btn)] px-3 py-1 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+                      >
+                        <span>{language === 'hi' ? 'मिशन पर जाएँ (Step 4)' : 'Go to Mission (Step 4)'}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {activeGfgStep === 4 && (
+                  <div className="space-y-1">
+                    <div className="font-semibold text-[var(--text-primary)]">
+                      {language === 'hi' ? GFG_STEPS[3].titleHi : GFG_STEPS[3].titleEn}
+                    </div>
+                    <p className="text-[var(--text-secondary)] leading-relaxed">
+                      {language === 'hi' ? GFG_STEPS[3].descriptionHi : GFG_STEPS[3].descriptionEn}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* Spoiler-Free Practice Problem & Practice Task — 5 Things to Include */}
             <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-xs">
               <div className="font-semibold text-[var(--text-primary)]">

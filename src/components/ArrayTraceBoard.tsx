@@ -15,6 +15,7 @@ import {
   PRACTICE_TARGET,
   REFERENCE_ITERATIONS,
   UI_COPY,
+  getGamificationBadge,
 } from '../data/conceptCard';
 import type { Language, RunStatus, VerifiedSteps } from '../types/tutor';
 
@@ -599,6 +600,34 @@ export function ArrayTraceBoard({
         })}
       </div>
 
+      {/* Visual Halving Cut Line (GFG Divide & Conquer) */}
+      {(leftDiscarded || rightDiscarded) && (
+        <div className="flex flex-wrap items-center justify-center gap-2 rounded border border-dashed border-[var(--accent)]/50 bg-[var(--accent)]/5 py-1.5 px-2.5 text-center font-mono text-[11px] text-[var(--text-secondary)]">
+          <span className="font-bold text-[var(--accent)]">
+            {language === 'hi' ? '✂️ अर्ध-विभाजन रेखा (Halving Cut):' : '✂️ Halving Cut:'}
+          </span>
+          {leftDiscarded && (
+            <span className="font-semibold text-red-500 dark:text-red-400">
+              {language === 'hi' ? 'बायाँ भाग [0..4] त्यागा गया (≤ 23)' : 'Left half [0..4] cut (≤ 23)'}
+            </span>
+          )}
+          {leftDiscarded && rightDiscarded && <span aria-hidden="true">·</span>}
+          {rightDiscarded && (
+            <span className="font-semibold text-red-500 dark:text-red-400">
+              {language === 'hi' ? 'दायाँ भाग [6..8] त्यागा गया (≥ 38)' : 'Right half [6..8] cut (≥ 38)'}
+            </span>
+          )}
+          {showIter3 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="font-bold text-[var(--status-correct)]">
+                {language === 'hi' ? 'लक्ष्य [5..5] पर पृथक!' : 'Target isolated at [5..5]!'}
+              </span>
+            </>
+          )}
+        </div>
+      )}
+
       {/* Verification Legend */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
         <span>
@@ -620,6 +649,42 @@ export function ArrayTraceBoard({
           <strong className="font-mono">×</strong> = {copy.discardedTag}
         </span>
       </div>
+
+      {/* Gamified Pedagogy Level Badge */}
+      {(() => {
+        const completedCount = discoveryCheckpoints.filter((cp) => cp.done).length;
+        const badge = getGamificationBadge(completedCount, language);
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-2.5">
+            <div className="flex items-center gap-2">
+              <span
+                className={`inline-flex items-center justify-center rounded px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider ${
+                  badge.level === 3
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500/30'
+                    : badge.level === 2
+                      ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 ring-1 ring-sky-500/30'
+                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/30'
+                }`}
+              >
+                Lvl {badge.level}
+              </span>
+              <div>
+                <div className="text-xs font-semibold text-[var(--text-primary)]">
+                  {badge.label}
+                </div>
+                <div className="text-[10px] text-[var(--text-secondary)]">
+                  {badge.sublabel}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 font-mono text-xs text-[var(--text-secondary)]">
+              <span className="font-bold text-[var(--text-primary)]">{completedCount}</span>
+              <span>/</span>
+              <span>5 pts</span>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Spoiler-Free 5-Checkpoint Discovery Strip */}
       <div className="space-y-1.5">
