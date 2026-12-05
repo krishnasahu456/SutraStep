@@ -14,10 +14,12 @@ function assert(condition, message) {
   }
 }
 
-// 1. Verify api/tutor.ts is self-contained (zero ../src/ imports)
-const apiTutorSource = fs.readFileSync(path.resolve(process.cwd(), 'api/tutor.ts'), 'utf8');
-assert(!apiTutorSource.includes('../src/'), 'api/tutor.ts must not import from ../src/');
-assert(!apiTutorSource.includes('@/'), 'api/tutor.ts must not use @/ path aliases');
+// 1. Verify api/tutor.ts and api/health.ts are self-contained (zero ../src/ imports)
+for (const apiFile of ['api/tutor.ts', 'api/health.ts']) {
+  const src = fs.readFileSync(path.resolve(process.cwd(), apiFile), 'utf8');
+  assert(!src.includes('../src/'), `${apiFile} must not import from ../src/`);
+  assert(!src.includes('@/'), `${apiFile} must not use @/ path aliases`);
+}
 
 // 2. Verify all 3 presets execute cleanly through guard + state machine
 const s1 = createInitialRunState();

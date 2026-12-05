@@ -82,7 +82,7 @@ export const EXTENSION_PROBLEMS: readonly ExtensionProblem[] = [
     target: 6,
     expectedResult: -1,
     descriptionEn: 'Searches for target 6 in [1, 4, 7, 10, 13]; terminates when low > high returning -1.',
-    descriptionHi: 'Target 6 ko [1, 4, 7, 10, 13] mein dhoondhta hai; low > high hone par -1 return karta hai.',
+    descriptionHi: 'Target 6 ko [1, 4, 7, 10, 13] mein search karta hai; jab low > high hota hai toh -1 return karta hai.',
   },
   {
     id: 'left_boundary',
@@ -92,7 +92,7 @@ export const EXTENSION_PROBLEMS: readonly ExtensionProblem[] = [
     target: 2,
     expectedResult: 0,
     descriptionEn: 'Searches for target 2 at index 0 of left boundary array.',
-    descriptionHi: 'Left boundary array mein target 2 ko index 0 par dhoondhta hai.',
+    descriptionHi: 'Left boundary array mein target 2 ko index 0 par find karta hai.',
   },
   {
     id: 'right_boundary',
@@ -102,7 +102,7 @@ export const EXTENSION_PROBLEMS: readonly ExtensionProblem[] = [
     target: 27,
     expectedResult: 6,
     descriptionEn: 'Searches for target 27 at index 6 of right boundary array.',
-    descriptionHi: 'Right boundary array mein target 27 ko index 6 par dhoondhta hai.',
+    descriptionHi: 'Right boundary array mein target 27 ko index 6 par find karta hai.',
   },
   {
     id: 'single_element',
@@ -172,7 +172,7 @@ export const STUDENT_PERSONAS: readonly StudentPersona[] = [
     id: 'priya',
     name: 'Priya (Placement Prep, Kochi)',
     profileEn: 'Writing Hinglish partial traces without boundary updates.',
-    profileHi: 'Boundary updates ke bina Hinglish mein partial trace likhte hain.',
+    profileHi: 'Boundary updates ke bina Hinglish mein partial trace likhti hain.',
     presetId: 'preset_2',
   },
 ];
@@ -212,26 +212,26 @@ export const QUICK_CHECK_CHIPS: readonly QuickCheckChip[] = [
 ];
 
 export const MISCONCEPTION_LABELS: Record<MisconceptionCode, { en: string; hi: string }> = {
-  NONE: { en: 'No misconception detected', hi: 'Koi misconception nahi hai' },
+  NONE: { en: 'No misconception detected', hi: 'Koi misconception nahi mila' },
   LINEAR_SCAN: {
     en: 'Linear scan instead of midpoint halving',
-    hi: 'Midpoint halving ke bajaye linear scan karna',
+    hi: 'Midpoint halving ke bajaye linear scan kar rahe hain',
   },
   WRONG_MID_FORMULA: {
     en: 'Incorrect middle index calculation',
-    hi: 'Incorrect middle index calculation',
+    hi: 'Middle index calculation galat hai',
   },
   WRONG_BOUNDARY_UPDATE: {
     en: 'Incorrect low/high boundary update',
-    hi: 'Low ya high boundary update karne mein error',
+    hi: 'Low ya high boundary update karne mein mistake hai',
   },
   INCOMPLETE_TRACE: {
     en: 'Skipped intermediate iteration or boundary step',
-    hi: 'Beech ka iteration ya boundary step miss ho gaya',
+    hi: 'Beech ka iteration ya boundary step miss ho gaya hai',
   },
   OFF_INDEX_ONE_BASED: {
     en: '1-based position used instead of 0-based index',
-    hi: '0-based index ke bajaye 1-based position use ki',
+    hi: '0-based index ke bajaye 1-based position use ki gayi hai',
   },
   MISSING_TERMINATION_OR_COUNT: {
     en: 'Missing final index or inspected count',
@@ -291,6 +291,7 @@ export interface UiDictionary {
   inputPlaceholder: string;
   submitBtn: string;
   submittingBtn: string;
+  evaluatingConceptCard: string;
   showSolutionBtn: string;
   startNewRunBtn: string;
   copySummaryBtn: string;
@@ -360,6 +361,7 @@ export interface UiDictionary {
   privacyShieldSuffix: string;
   tabTutor: string;
   tabSimulator: string;
+  tabArchitecture: string;
   pinLow: string;
   pinHigh: string;
   pinMid: string;
@@ -371,6 +373,8 @@ export interface UiDictionary {
   extensionSimulatorTitle: string;
   extensionSimulatorSubtitle: string;
   expectedResultLabel: string;
+  architectureTitle: string;
+  architectureSubtitle: string;
 }
 
 export const UI_COPY: Record<Language, UiDictionary> = {
@@ -399,6 +403,7 @@ export const UI_COPY: Record<Language, UiDictionary> = {
       'Start with low = 0 and high = 8, compute the middle index, and show how low or high updates until 31 is found...',
     submitBtn: 'Check My Reasoning',
     submittingBtn: 'Checking...',
+    evaluatingConceptCard: 'Evaluating against Concept Card...',
     showSolutionBtn: 'Show Worked Solution',
     startNewRunBtn: 'Start New Run',
     copySummaryBtn: 'Copy Study Summary',
@@ -469,19 +474,22 @@ export const UI_COPY: Record<Language, UiDictionary> = {
     starterChipsLabel: 'Insert template:',
     privacyShieldPrefix: 'Privacy shield:',
     privacyShieldSuffix: 'personal detail(s) will be masked before sending',
-    tabTutor: 'Socratic Tutor',
-    tabSimulator: 'Extension Simulator',
-    pinLow: 'Pin low (L)',
-    pinHigh: 'Pin high (H)',
-    pinMid: 'Pin mid (M)',
+    tabTutor: 'Study Bench',
+    tabSimulator: 'Trace Simulator',
+    tabArchitecture: 'Architecture & Card',
+    pinLow: 'Pin low',
+    pinHigh: 'Pin high',
+    pinMid: 'Pin mid',
     insertPinsBtn: 'Insert Pins to Draft',
     clearPinsBtn: 'Clear Pins',
-    playReplay: 'Play Replay',
-    pauseReplay: 'Pause Replay',
+    playReplay: 'Play',
+    pauseReplay: 'Pause',
     studentPersonasTitle: 'Student Persona Modes',
-    extensionSimulatorTitle: 'Section F Concept Card Extension Simulator',
+    extensionSimulatorTitle: 'Section F Concept Card Trace Simulator',
     extensionSimulatorSubtitle: 'Test boundary conditions, absent targets, and single-element arrays without spoiling main practice.',
     expectedResultLabel: 'Expected Result',
+    architectureTitle: 'Socratic State Machine & Concept Card Architecture',
+    architectureSubtitle: 'Live 3-turn pedagogical guardrails, O(log n) Concept Card rules, PII scrubbing, and verification harness.',
   },
   hi: {
     brandTitle: 'SutraStep',
@@ -492,7 +500,7 @@ export const UI_COPY: Record<Language, UiDictionary> = {
     hintsLabel: 'Hints',
     clarifyLabel: 'Clarify',
     arrayBoardTitle: 'Array Trace Board',
-    arrayBoardSubtitle: 'Sirf wahi checkpoints dikhata hai jo aapne deduce kiye hain',
+    arrayBoardSubtitle: 'Sirf wahi checkpoints dikhata hai jo aapne khud deduce kiye hain',
     spoilerNote: 'Jab tak aap khud reasoning nahi likhte, aage ke steps hidden rehte hain.',
     conceptCardToggle: 'Concept Card Notes',
     conceptCardRule1: 'Pehle low = 0 aur high = n - 1 se start karein (9 items ke liye 0 to 8).',
@@ -506,14 +514,15 @@ export const UI_COPY: Record<Language, UiDictionary> = {
     inputLabel: 'Explain karein ki Binary Search 31 ko step-by-step kaise dhoondhta hai',
     inputPlaceholder:
       'low = 0 aur high = 8 se start karein, mid calculate karein, aur batao ki 31 milne tak low/high kaise update hote hain...',
-    submitBtn: 'Mera Logic Check Karein',
+    submitBtn: 'Check My Reasoning',
     submittingBtn: 'Check ho raha hai...',
-    showSolutionBtn: 'Full Solution Dikhao',
-    startNewRunBtn: 'New Run Start Karein',
+    evaluatingConceptCard: 'Concept Card se evaluate ho raha hai...',
+    showSolutionBtn: 'Show Worked Solution',
+    startNewRunBtn: 'Start New Run',
     copySummaryBtn: 'Study Summary Copy Karein',
     copiedBtn: 'Summary Copied!',
-    readAloudBtn: 'Sunen',
-    stopAudioBtn: 'Audio Rokें',
+    readAloudBtn: 'Listen',
+    stopAudioBtn: 'Stop Audio',
     summaryHeading: 'Understanding Summary',
     evidenceHeading: 'Observed Evidence',
     nextStepHeading: 'Recommended Next Step',
@@ -524,7 +533,7 @@ export const UI_COPY: Record<Language, UiDictionary> = {
     stepAll: 'Show All',
     safetyDrawerTitle: 'Tutor ne iska evaluation kaise kiya',
     runJudgeChecksBtn: '6 Verification Checks Run Karein',
-    idleStatusBadge: 'Instant Preview · Live AI ke liye Mera Logic Check Karein click karein',
+    idleStatusBadge: 'Instant Preview · Live AI ke liye Check My Reasoning click karein',
     liveStatusBadge: 'Live Gemini AI',
     fallbackStatusBadge: 'Offline Concept-Check Fallback Active',
     aiEstimateTag: 'Live AI Tutor — Concept Grounded',
@@ -538,7 +547,7 @@ export const UI_COPY: Record<Language, UiDictionary> = {
     fileDropError:
       'Sirf written Binary Search explanation paste ya type karein (image ya file drop allowed nahi hai).',
     charLimitLabel: 'characters',
-    lockNotice: 'Ye practice run complete ho gaya hai. Dusri explanation ke liye New Run start karein.',
+    lockNotice: 'Ye practice run complete ho gaya hai. Dusri explanation ke liye Start New Run click karein.',
     lightLabel: 'Light',
     darkLabel: 'Dark',
     errorFallbackTitle: 'Panel temporarily unavailable',
@@ -578,18 +587,21 @@ export const UI_COPY: Record<Language, UiDictionary> = {
     starterChipsLabel: 'Insert template:',
     privacyShieldPrefix: 'Privacy shield:',
     privacyShieldSuffix: 'personal detail(s) will be masked before sending',
-    tabTutor: 'Socratic Tutor',
-    tabSimulator: 'Extension Simulator',
-    pinLow: 'Pin low (L)',
-    pinHigh: 'Pin high (H)',
-    pinMid: 'Pin mid (M)',
+    tabTutor: 'Study Bench',
+    tabSimulator: 'Trace Simulator',
+    tabArchitecture: 'Architecture & Card',
+    pinLow: 'Pin low',
+    pinHigh: 'Pin high',
+    pinMid: 'Pin mid',
     insertPinsBtn: 'Insert Pins to Draft',
     clearPinsBtn: 'Clear Pins',
-    playReplay: 'Play Replay',
-    pauseReplay: 'Pause Replay',
+    playReplay: 'Play',
+    pauseReplay: 'Pause',
     studentPersonasTitle: 'Student Persona Modes',
-    extensionSimulatorTitle: 'Section F Concept Card Extension Simulator',
+    extensionSimulatorTitle: 'Section F Concept Card Trace Simulator',
     extensionSimulatorSubtitle: 'Main practice ko spoil kiye bina boundary conditions, absent targets, aur single-element arrays test karein.',
     expectedResultLabel: 'Expected Result',
+    architectureTitle: 'Socratic State Machine & Concept Card Architecture',
+    architectureSubtitle: 'Live 3-turn pedagogical guardrails, O(log n) Concept Card rules, PII scrubbing, aur verification harness.',
   },
 };

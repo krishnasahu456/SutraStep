@@ -131,4 +131,82 @@ describe('SutraStep Interactive Study Bench UI', () => {
     });
     expect(screen.getByText(/Hint 1/)).toBeTruthy();
   });
+
+  it('Supports click-to-pin scratchpad, optimistic evaluation skeleton, Trace Simulator, and Architecture & Card', async () => {
+    let resolveFetch!: (val: unknown) => void;
+    const pendingFetch = new Promise((resolve) => {
+      resolveFetch = resolve;
+    });
+    const mockFetch = vi.fn().mockReturnValue(pendingFetch);
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
+    render(<App />);
+
+    // 1. Click-to-pin scratchpad
+    fireEvent.click(screen.getByRole('button', { name: 'Pin low' }));
+    fireEvent.click(screen.getByRole('button', { name: /Pin low at index 0, value 3/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Insert Pins to Draft/i }));
+
+    const textarea = screen.getByLabelText(
+      /Explain how Binary Search finds 31 step by step/i,
+    ) as HTMLTextAreaElement;
+    expect(textarea.value).toContain('low=0');
+
+    fireEvent.click(screen.getByRole('button', { name: /Clear Pins/i }));
+    expect(screen.queryByRole('button', { name: /Insert Pins to Draft/i })).toBeNull();
+
+    // 2. Optimistic turn skeleton at 0ms
+    fireEvent.click(screen.getByRole('button', { name: /Check My Reasoning/i }));
+    expect(screen.getByText(/Evaluating against Concept Card/i)).toBeTruthy();
+
+    resolveFetch({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        verdict: 'PARTIAL',
+        actionTaken: 'HINT_1',
+        detectedMisconception: 'INCOMPLETE_TRACE',
+        verifiedSteps: {
+          hasInitBounds: false,
+          hasIter1Mid4: false,
+          hasLowUpdate5: false,
+          hasIter2Mid6: false,
+          hasHighUpdate5: false,
+          hasIter3Mid5: false,
+          hasInspectedCount3: false,
+        },
+        tutorReply: 'Now set high = 8 as well.',
+        evidenceSummary: '',
+        nextStepRecommendation: '',
+        modelUsed: 'gemini-3.5-flash-lite',
+        latencyMs: 95,
+        cacheStatus: 'MISS',
+      }),
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Now set high = 8 as well.')).toBeTruthy();
+    });
+
+    // 3. Switch to Trace Simulator (Section F)
+    fireEvent.click(screen.getByRole('tab', { name: /Trace Simulator/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Section F Concept Card Trace Simulator/i)).toBeTruthy();
+    });
+    expect(screen.getAllByText(/\[1, 4, 7, 10, 13\]/).length).toBeGreaterThan(0);
+
+    // 4. Switch to Architecture & Card and run 6 verification checks
+    fireEvent.click(screen.getByRole('tab', { name: /Architecture & Card/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Live 3-Turn Socratic State Machine/i)).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Run 6 Verification Checks/i }));
+    expect(screen.getAllByText(/^PASS ·/).length).toBe(6);
+
+    // 5. Switch back to Study Bench and verify turn state persisted
+    fireEvent.click(screen.getByRole('tab', { name: /Study Bench/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Now set high = 8 as well.')).toBeTruthy();
+    });
+  });
 });

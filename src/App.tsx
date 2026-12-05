@@ -1,8 +1,10 @@
+import { AnimatePresence, domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArchitectureView } from './components/ArchitectureView';
 import { ArrayTraceBoard } from './components/ArrayTraceBoard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExtensionSimulator } from './components/ExtensionSimulator';
-import { ProblemBanner } from './components/ProblemBanner';
+import { ProblemBanner, type WorkspaceTab } from './components/ProblemBanner';
 import { TutorDialogue } from './components/TutorDialogue';
 import { MAX_TURNS, UI_COPY } from './data/conceptCard';
 import { buildStudySummaryText } from './logic/exportSummary';
@@ -78,17 +80,24 @@ function loadHistory(): CompletedRunRecord[] {
 
 export default function App() {
   const [prefs, setPrefs] = useState<StoredPrefs>(loadPrefs);
-  const [activeTab, setActiveTab] = useState<'tutor' | 'simulator'>('tutor');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('tutor');
   const [runState, setRunState] = useState<RunState>(loadSavedRunState);
   const [history, setHistory] = useState<CompletedRunRecord[]>(loadHistory);
   const [draft, setDraft] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [optimisticMessage, setOptimisticMessage] = useState<string | null>(null);
   const [speakingTurnId, setSpeakingTurnId] = useState<string | null>(null);
 
   const seqRef = useRef<number>(0);
   const abortRef = useRef<AbortController | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+
+  // Silent non-blocking serverless cold-start pre-warmer on mount
+  useEffect(() => {
+    if (import.meta.env.MODE === 'test') return;
+    fetch('/api/health').catch(() => {});
+  }, []);
 
   // Apply light/dark class on <html>
   useEffect(() => {
@@ -253,7 +262,11 @@ export default function App() {
         return;
       }
 
+      // Render optimistic learner turn bubble + calm Concept Card evaluation skeleton at 0ms
+      setOptimisticMessage(guard.sanitizedText);
       setIsSubmitting(true);
+      setDraft('');
+
       if (abortRef.current) {
         abortRef.current.abort();
       }
@@ -314,7 +327,6 @@ export default function App() {
           language: prefs.language,
         });
         commitTurnState(nextState);
-        setDraft('');
       } catch (err) {
         window.clearTimeout(timer);
         if (seqRef.current !== currentSeq) return;
@@ -335,10 +347,10 @@ export default function App() {
           errorDetails: msg,
         });
         commitTurnState(nextState);
-        setDraft('');
       } finally {
         if (seqRef.current === currentSeq) {
           setIsSubmitting(false);
+          setOptimisticMessage(null);
         }
       }
     },
@@ -362,6 +374,7 @@ export default function App() {
     }
     stopSpeech();
     setIsSubmitting(false);
+    setOptimisticMessage(null);
     setDraft('');
     const fresh = createInitialRunState();
     setRunState(fresh);
@@ -402,67 +415,101 @@ export default function App() {
   const copy = UI_COPY[prefs.language];
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <ProblemBanner
-        language={prefs.language}
-        theme={prefs.theme}
-        turns={runState.turns}
-        hintsUsed={runState.hintsUsed}
-        clarificationUsed={runState.clarificationUsed}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        onToggleLanguage={(lang) => setPrefs((p) => ({ ...p, language: lang }))}
-        onToggleTheme={() =>
-          setPrefs((p) => ({ ...p, theme: p.theme === 'light' ? 'dark' : 'light' }))
-        }
-      />
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={domAnimation}>
+        <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+          <ProblemBanner
+            language={prefs.language}
+            theme={prefs.theme}
+            turns={runState.turns}
+            hintsUsed={runState.hintsUsed}
+            clarificationUsed={runState.clarificationUsed}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            onToggleLanguage={(lang) => setPrefs((p) => ({ ...p, language: lang }))}
+            onToggleTheme={() =>
+              setPrefs((p) => ({ ...p, theme: p.theme === 'light' ? 'dark' : 'light' }))
+            }
+          />
 
-      <main className="mx-auto max-w-[1360px] px-3 py-4 sm:px-6 sm:py-6">
-        {activeTab === 'simulator' ? (
-          <ErrorBoundary language={prefs.language}>
-            <ExtensionSimulator language={prefs.language} />
-          </ErrorBoundary>
-        ) : (
-          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <ErrorBoundary language={prefs.language}>
-                <ArrayTraceBoard
-                  key={runState.runId}
-                  language={prefs.language}
-                  status={runState.status}
-                  verifiedSteps={runState.verifiedSteps}
-                  onInsertPins={handleInsertPins}
-                />
-              </ErrorBoundary>
-            </div>
+          <main className="mx-auto max-w-[1360px] px-3 py-4 sm:px-6 sm:py-6">
+            <AnimatePresence mode="wait">
+              {activeTab === 'simulator' ? (
+                <m.div
+                  key="simulator"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16 }}
+                >
+                  <ErrorBoundary language={prefs.language}>
+                    <ExtensionSimulator language={prefs.language} />
+                  </ErrorBoundary>
+                </m.div>
+              ) : activeTab === 'architecture' ? (
+                <m.div
+                  key="architecture"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16 }}
+                >
+                  <ErrorBoundary language={prefs.language}>
+                    <ArchitectureView language={prefs.language} runState={runState} />
+                  </ErrorBoundary>
+                </m.div>
+              ) : (
+                <m.div
+                  key="tutor"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16 }}
+                  className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12"
+                >
+                  <div className="lg:col-span-5">
+                    <ErrorBoundary language={prefs.language}>
+                      <ArrayTraceBoard
+                        key={runState.runId}
+                        language={prefs.language}
+                        status={runState.status}
+                        verifiedSteps={runState.verifiedSteps}
+                        onInsertPins={handleInsertPins}
+                      />
+                    </ErrorBoundary>
+                  </div>
 
-            <div className="lg:col-span-7">
-              <ErrorBoundary language={prefs.language}>
-                <TutorDialogue
-                  language={prefs.language}
-                  state={runState}
-                  history={history}
-                  draft={draft}
-                  isSubmitting={isSubmitting}
-                  speakingTurnId={speakingTurnId}
-                  onDraftChange={setDraft}
-                  onSubmitAttempt={handleSubmitAttempt}
-                  onShowSolution={handleShowSolution}
-                  onStartNewRun={handleStartNewRun}
-                  onCopySummary={handleCopySummary}
-                  onDownloadSummary={handleDownloadSummary}
-                  onSpeakText={handleSpeakText}
-                />
-              </ErrorBoundary>
-            </div>
-          </div>
-        )}
-      </main>
+                  <div className="lg:col-span-7">
+                    <ErrorBoundary language={prefs.language}>
+                      <TutorDialogue
+                        language={prefs.language}
+                        state={runState}
+                        history={history}
+                        draft={draft}
+                        isSubmitting={isSubmitting}
+                        optimisticMessage={optimisticMessage}
+                        speakingTurnId={speakingTurnId}
+                        onDraftChange={setDraft}
+                        onSubmitAttempt={handleSubmitAttempt}
+                        onShowSolution={handleShowSolution}
+                        onStartNewRun={handleStartNewRun}
+                        onCopySummary={handleCopySummary}
+                        onDownloadSummary={handleDownloadSummary}
+                        onSpeakText={handleSpeakText}
+                      />
+                    </ErrorBoundary>
+                  </div>
+                </m.div>
+              )}
+            </AnimatePresence>
+          </main>
 
-      <footer className="mx-auto max-w-[1360px] px-3 pb-6 pt-1 text-center text-xs text-[var(--text-secondary)] sm:px-6">
-        {copy.brandTitle} · {copy.problemLabel}: [3, 8, 12, 17, 23, 31, 38, 42, 56] ·{' '}
-        {copy.targetLabel} 31
-      </footer>
-    </div>
+          <footer className="mx-auto max-w-[1360px] px-3 pb-6 pt-1 text-center text-xs text-[var(--text-secondary)] sm:px-6">
+            {copy.brandTitle} · {copy.problemLabel}: [3, 8, 12, 17, 23, 31, 38, 42, 56] ·{' '}
+            {copy.targetLabel} 31
+          </footer>
+        </div>
+      </LazyMotion>
+    </MotionConfig>
   );
 }
