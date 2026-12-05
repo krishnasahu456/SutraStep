@@ -2,43 +2,56 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #faf8f4;
-  --bg-surface: #ffffff;
-  --bg-muted: #f1ede4;
-  --border-subtle: #ddd6c8;
-  --text-primary: #181b22;
-  --text-secondary: #4b5260;
-  --accent: #224b8c;
-  --accent-hover: #1b3d73;
-  --accent-fg: #ffffff;
-  --status-correct: #156f38;
-  --status-correct-bg: #ecfdf3;
-  --status-correct-fg: #ffffff;
-  --status-hint: #9a4a05;
-  --status-hint-bg: #fef6e7;
-  --status-hint-fg: #ffffff;
-  --status-alert: #a81d24;
-  --status-alert-bg: #fef2f2;
+  --bg-canvas: #F7F4ED;
+  --bg-surface: #FFFFFF;
+  --bg-muted: #EFECE3;
+  --border-subtle: #DDD6C7;
+  --text-primary: #131722;
+  --text-secondary: #475063;
+  --accent: #1E40AF;
+  --accent-btn: #1E40AF;
+  --accent-hover: #1D4ED8;
+  --accent-fg: #FFFFFF;
+  --tutor-surface: #F0F5FF;
+  --status-correct: #15803D;
+  --status-correct-bg: #ECFDF5;
+  --status-correct-fg: #FFFFFF;
+  --status-hint: #B45309;
+  --status-hint-bg: #FFFBEB;
+  --status-hint-fg: #FFFFFF;
+  --status-alert: #B91C1C;
+  --status-alert-bg: #FEF2F2;
 }
 
 .dark {
-  --bg-canvas: #11141b;
-  --bg-surface: #1a1f29;
-  --bg-muted: #232a36;
-  --border-subtle: #313a4a;
-  --text-primary: #f2f4f8;
-  --text-secondary: #b4bcc9;
-  --accent: #6ea1f7;
-  --accent-hover: #8bb5fa;
-  --accent-fg: #0d1524;
-  --status-correct: #4ade80;
-  --status-correct-bg: #12291e;
-  --status-correct-fg: #0d1524;
-  --status-hint: #fbbf24;
-  --status-hint-bg: #2a2010;
-  --status-hint-fg: #0d1524;
-  --status-alert: #f87171;
-  --status-alert-bg: #2d161a;
+  --bg-canvas: #0B0F17;
+  --bg-surface: #131A26;
+  --bg-muted: #1B2333;
+  --border-subtle: #2A3549;
+  --text-primary: #F3F6FC;
+  --text-secondary: #9AA6BC;
+  --accent: #60A5FA;
+  --accent-btn: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-fg: #FFFFFF;
+  --tutor-surface: #152036;
+  --status-correct: #4ADE80;
+  --status-correct-bg: #0F291E;
+  --status-correct-fg: #07140D;
+  --status-hint: #FBBF24;
+  --status-hint-bg: #2B1F0A;
+  --status-hint-fg: #1A1102;
+  --status-alert: #F87171;
+  --status-alert-bg: #2D161A;
+}
+
+button {
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.shadow-xs {
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
 }
 
 html,

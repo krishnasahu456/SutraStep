@@ -34,32 +34,42 @@ export function ProblemBanner({
     <header className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-sm md:sticky md:top-0 md:z-30">
       <div className="mx-auto max-w-[1360px] px-3 py-2 sm:px-6 sm:py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-          {/* Brand Title */}
-          <div className="flex items-baseline gap-2.5 min-w-0">
-            <h1 className="font-display text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl">
-              {copy.brandTitle}
-            </h1>
-            <span className="hidden text-xs text-[var(--text-secondary)] md:inline">
-              {copy.brandSubtitle}
-            </span>
+          {/* Brand Title + Logo Emblem */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] shadow-xs font-mono text-xs font-bold"
+              aria-hidden="true"
+            >
+              ⟨/⟩
+            </div>
+            <div className="flex items-baseline gap-2.5 min-w-0">
+              <h1 className="font-display text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl">
+                {copy.brandTitle}
+              </h1>
+              <span className="hidden text-xs text-[var(--text-secondary)] md:inline">
+                {copy.brandSubtitle}
+              </span>
+            </div>
           </div>
 
-          {/* Live Run Metrics + Controls */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+          {/* Live Run Metrics (Unboxed Telemetry Strip) + Controls */}
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <div
-              className="flex flex-wrap items-center gap-1 sm:gap-1.5"
+              className="flex items-center gap-3 font-mono text-xs tabular-nums text-[var(--text-secondary)] px-2.5 py-1 rounded-md bg-[var(--bg-muted)] border border-[var(--border-subtle)]"
               aria-live="polite"
               aria-label="Session progress counters"
             >
-              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-1.5 text-center font-mono text-[10px] font-medium tabular-nums whitespace-nowrap text-[var(--text-primary)] sm:px-2.5 sm:text-xs">
-                {copy.turnLabel} {turns}/{MAX_TURNS}
-              </div>
-              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-1.5 text-center font-mono text-[10px] font-medium tabular-nums whitespace-nowrap text-[var(--text-primary)] sm:px-2.5 sm:text-xs">
-                {copy.hintsLabel} {hintsUsed}/{maxHints}
-              </div>
-              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-1.5 text-center font-mono text-[10px] font-medium tabular-nums whitespace-nowrap text-[var(--text-primary)] sm:px-2.5 sm:text-xs">
-                {copy.clarifyLabel} {clarificationUsed ? 1 : 0}/1
-              </div>
+              <span title={`Turns used: ${turns} of ${MAX_TURNS}`}>
+                {copy.turnLabel} {turns}/{MAX_TURNS} {turns === 0 ? '○○○' : turns === 1 ? '●○○' : turns === 2 ? '●●○' : '●●●'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span title={`Hints used: ${hintsUsed} of ${maxHints}`}>
+                {copy.hintsLabel} {hintsUsed}/{maxHints} {hintsUsed === 0 ? '○○' : '●○'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span title={`Clarification used: ${clarificationUsed ? 1 : 0} of 1`}>
+                {copy.clarifyLabel} {clarificationUsed ? 1 : 0}/1 {clarificationUsed ? '●' : '○'}
+              </span>
             </div>
 
             <div
@@ -127,7 +137,9 @@ export function ProblemBanner({
           </div>
           <div className="flex items-center gap-2 font-mono tabular-nums">
             <span className="font-sans text-[var(--text-secondary)]">{copy.targetLabel}:</span>
-            <span className="font-semibold text-[var(--accent)]">{PRACTICE_TARGET}</span>
+            <span className="inline-flex items-center rounded-md bg-[var(--tutor-surface)] border border-[var(--accent)]/30 px-2 py-0.5 font-semibold text-[var(--accent)]">
+              {PRACTICE_TARGET}
+            </span>
             <span aria-hidden="true" className="text-[var(--text-secondary)]">·</span>
             <span className="text-[var(--text-secondary)]">{copy.indicesRangeLabel}</span>
           </div>

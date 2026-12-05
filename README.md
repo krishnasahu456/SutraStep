@@ -1,5 +1,7 @@
 # SutraStep — Concept-Grounded Socratic Binary Search Tutor
 
+**Live Demo:** https://sutra-step.vercel.app
+
 ## 7-Axis Stage-1 Evaluation Evidence Table
 
 | Axis | Implementation & Pedagogical Evidence | Key Source Files |
@@ -9,7 +11,7 @@
 | **3. Code Quality & Architecture** | Clean modular separation across pure TypeScript domain logic (`src/logic/`), immutable Concept Card data (`src/data/`), accessible UI components (`src/components/`), and a zero-shared-import serverless route (`api/tutor.ts`). | `src/App.tsx`, `src/logic/`, `api/tutor.ts`, `server.ts` |
 | **4. Security & Privacy** | Server-side `GEMINI_API_KEY` / `GEMINI_API_KEYS` only, strict browser PII masking (`+91` phone -> 12-digit Aadhaar -> email) before transmission, zero login walls, and plain Show Solution vs. prompt-override separation. | `api/tutor.ts`, `src/logic/inputGuard.ts` |
 | **5. Testing & Reliability** | Offline Vitest suite covering all 6 evaluation scenarios, Turn-1 clarification hint cap, API `400`/`429`/`503` checks, `21s` shared deadline, multi-key rotation, and clearly badged Offline Concept-Check Fallback. | `src/tests/tutorFlow.test.ts`, `src/tests/uiInteraction.test.tsx`, `scripts/smoke.mjs` |
-| **6. Accessibility & Usability** | Warm paper Light/Dark semantic tokens (`>= 4.5:1` contrast), `44×44px` tap targets, `320px`-safe KPI counters, `English \| हिंदी` toggle, and spoiler-free SVG trace board with post-reveal stepper. | `src/index.css`, `src/components/ArrayTraceBoard.tsx`, `src/components/TutorDialogue.tsx` |
+| **6. Accessibility & Usability** | Warm paper Light/Dark semantic tokens (`>= 4.5:1` contrast), `44×44px` tap targets, `320px`-safe unboxed telemetry strip, 5-checkpoint discovery progress, completed-run stepper + O(log n) vs O(n) comparison, live privacy shield, and `Ctrl/Cmd+Enter` submit. | `src/index.css`, `src/components/ArrayTraceBoard.tsx`, `src/components/TutorDialogue.tsx` |
 | **7. Deployment & Live Demonstration** | Zero-login Vercel + Express architecture (`Incognito HTTP 200`), 3 one-click Sample Presets, and an in-drawer `"Run 6 Verification Checks"` runner. | `vercel.json`, `src/components/TutorDialogue.tsx` |
 
 ---
@@ -30,12 +32,11 @@ npx tsx scripts/smoke.mjs
 npm run dev
 ```
 
-## Tech Stack
+## Interaction Flow
 
-- **Frontend:** React 19, TypeScript (strict), Tailwind CSS v4 (semantic Light/Dark variables), Lucide Icons
-- **Serverless & Runtime:** Node.js + Express (`server.ts` dev/start) and self-contained Vercel Serverless handler (`api/tutor.ts`) with Zod schema validation
-- **AI Model Chain:** `@google/genai` SDK (`gemini-3.5-flash-lite` with `ThinkingLevel.MINIMAL`, `gemini-3.8-flash`, `gemini-3.7-flash`) with multi-key rotation and bounded SHA-256 response cache
-- **Verification:** Vitest, Testing Library (`jsdom`), `scripts/smoke.mjs`, and GitHub Actions CI
+1. **Turn 1 (Exploration & Guard Check):** Learner enters reasoning or selects a preset (`Preset 1: Linear-Scan Trap`, `Preset 2: Hinglish Partial Trace`, `Preset 3: Complete Trace`). The local input guard masks PII, strips injection attempts, and checks verified checkpoints (`Bounds (0..8)`, `Iter 1`, `Iter 2`, `Iter 3`, `Count (3)`). If ambiguous, a neutral clarification (`CLARIFY`) is triggered (which caps total hints for the run at 1).
+2. **Turn 2 & 3 (Socratic Guidance & Hint Cap):** Based on detected misconceptions (`LINEAR_SCAN`, `OFF_INDEX_ONE_BASED`, `WRONG_BOUNDARY_UPDATE`), the tutor provides Socratic guidance without leaking future iterations. If unsolved by Turn 3, the worked solution is revealed.
+3. **Completion & Understanding Summary:** Upon successful completion or solution reveal, the UI locks further typing, presents the Understanding Summary card (with copy and `.txt` export options), displays the replay solution stepper and efficiency comparison (`Binary Search: 3 inspections` vs `Linear Scan: 6 inspections`), and features a single clean primary `Start New Run` button. Plain "Show Worked Solution" requests immediately reveal the solution, while prompt overrides trigger a guided redirect without revealing answers.
 
 ## Prompt Architecture
 

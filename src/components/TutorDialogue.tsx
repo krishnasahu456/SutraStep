@@ -419,7 +419,7 @@ export function TutorDialogue({
                 </div>
 
                 {/* Tutor Response Card */}
-                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-3.5">
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--tutor-surface)] border-l-4 border-l-[var(--accent)] p-3.5 shadow-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="font-semibold text-[var(--accent)]">
