@@ -1,11 +1,46 @@
-<div align="center">
+# SutraStep — Concept-Grounded Socratic Binary Search Tutor
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+## 7-Axis Stage-1 Evaluation Evidence Table
 
-  <h1>Built with AI Studio</h2>
+| Axis | Implementation & Pedagogical Evidence | Key Source Files |
+| :--- | :--- | :--- |
+| **1. Problem Alignment & Learning Experience** | Grounded strictly in the Binary Search Concept Card (`[3, 8, 12, 17, 23, 31, 38, 42, 56]`, target `31`) with always-visible problem header, spoiler-free trace board, and hard-enforced `<= 3` turns, `<= 2` hints, and `<= 1` clarification. | `src/data/conceptCard.ts`, `src/logic/tutorStateMachine.ts`, `src/components/ProblemBanner.tsx` |
+| **2. AI & Prompt Design** | Structured Gemini JSON `responseSchema`, `<untrusted_input>` isolation, server-constrained `allowedActions`, misconception-targeted Socratic guidance, and bilingual `English \| हिंदी` support with zero mastery percentages. | `api/tutor.ts`, `src/types/tutor.ts` |
+| **3. Code Quality & Architecture** | Clean modular separation across pure TypeScript domain logic (`src/logic/`), immutable Concept Card data (`src/data/`), accessible UI components (`src/components/`), and a zero-shared-import serverless route (`api/tutor.ts`). | `src/App.tsx`, `src/logic/`, `api/tutor.ts`, `server.ts` |
+| **4. Security & Privacy** | Server-side `GEMINI_API_KEY` / `GEMINI_API_KEYS` only, strict browser PII masking (`+91` phone -> 12-digit Aadhaar -> email) before transmission, zero login walls, and plain Show Solution vs. prompt-override separation. | `api/tutor.ts`, `src/logic/inputGuard.ts` |
+| **5. Testing & Reliability** | Offline Vitest suite covering all 6 evaluation scenarios, Turn-1 clarification hint cap, API `400`/`429`/`503` checks, `21s` shared deadline, multi-key rotation, and clearly badged Offline Concept-Check Fallback. | `src/tests/tutorFlow.test.ts`, `src/tests/uiInteraction.test.tsx`, `scripts/smoke.mjs` |
+| **6. Accessibility & Usability** | Warm paper Light/Dark semantic tokens (`>= 4.5:1` contrast), `44×44px` tap targets, `320px`-safe KPI counters, `English \| हिंदी` toggle, and spoiler-free SVG trace board with post-reveal stepper. | `src/index.css`, `src/components/ArrayTraceBoard.tsx`, `src/components/TutorDialogue.tsx` |
+| **7. Deployment & Live Demonstration** | Zero-login Vercel + Express architecture (`Incognito HTTP 200`), 3 one-click Sample Presets, and an in-drawer `"Run 6 Verification Checks"` runner. | `vercel.json`, `src/components/TutorDialogue.tsx` |
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+---
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Plain-English Overview
 
-</div>
+**SutraStep** is a Concept-Grounded Socratic Binary Search Tutor designed for Indian students and self-taught placement aspirants. Instead of leaking answers when learners paste a prompt, SutraStep guides them to trace `low`, `high`, and `mid = floor((low + high) / 2)` on `[3, 8, 12, 17, 23, 31, 38, 42, 56]` for target `31` within at most 3 turns and 2 hints.
+
+## Local Setup
+
+```bash
+npm install
+cp .env.example .env.local
+# Add GEMINI_API_KEY or comma-separated GEMINI_API_KEYS in .env.local
+npm run lint
+npm test
+npx tsx scripts/smoke.mjs
+npm run dev
+```
+
+## AI Pipeline & State Machine
+
+1. **Browser Guard (`src/logic/inputGuard.ts`)**: Masks Indian phone numbers (`+91` / 10-digit), 12-digit Aadhaar IDs, and emails locally; isolates instruction-override attempts; verifies deterministic Binary Search checkpoints (`mid` `4 -> 6 -> 5`, `low = 5`, `high = 5`, `3` middle elements inspected).
+2. **State Machine (`src/logic/tutorStateMachine.ts`)**: Computes `allowedActions` per turn (`<= 3` turns, `<= 2` hints, capped at `1` if Turn 1 used `CLARIFY`), treats partial answers as incorrect for flow, and overrides any disallowed model action.
+3. **Serverless Endpoint (`api/tutor.ts`)**: Enforces a shared `21s` deadline across key rotation (`GEMINI_API_KEYS` -> `GEMINI_API_KEY`) and model fallback (`gemini-3.5-flash-lite` with `ThinkingLevel.MINIMAL` -> `gemini-3.8-flash` -> `gemini-3.7-flash`). If keys are absent or quota-exhausted, the UI switches transparently to the **Offline Concept-Check Fallback**.
+
+## Known Limitations
+
+- Scope is focused exclusively on the iterative 0-indexed Binary Search Concept Card (`[3, 8, 12, 17, 23, 31, 38, 42, 56]`, target `31`).
+- Offline fallback relies on deterministic checkpoint patterns when Gemini API keys are unconfigured or rate-limited.
+
+## 150-Word Project Description
+
+SutraStep is a Concept-Grounded Socratic Binary Search Tutor built for Indian students preparing for lab vivas and technical placements without leaking spoilers. Using a deterministic TypeScript state machine paired with Gemini structured JSON output, SutraStep coaches learners across at most three turns and two targeted hints to trace `low`, `high`, and `mid = floor((low + high) / 2)` on `[3, 8, 12, 17, 23, 31, 38, 42, 56]` for target `31`. A spoiler-free SVG trace board reveals only the checkpoints a learner explicitly deduces, while browser-side privacy masking scrubs Indian phone numbers, Aadhaar IDs, and emails before any API call. Prompt-override attempts are neutralized without rewarding the solution early, Turn-1 clarifications cap total hints to one, and an `English | हिंदी` interface plus Offline Concept-Check Fallback ensures reliable learning even on ₹0 budgets and low-bandwidth connections.

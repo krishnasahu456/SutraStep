@@ -1,0 +1,6 @@
+{
+  "name": "SutraStep",
+  "description": "Concept-grounded Socratic Binary Search tutor for Indian learners that traces low, high, and mid step by step in three turns without revealing the answer prematurely.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
