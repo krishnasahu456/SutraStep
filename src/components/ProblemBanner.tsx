@@ -52,10 +52,10 @@ export function ProblemBanner({
             </div>
           </div>
 
-          {/* Live Run Metrics (Unboxed Telemetry Strip) + Controls */}
+          {/* Live Run Metrics (320px Unboxed Telemetry Strip) + Controls */}
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <div
-              className="flex items-center gap-3 font-mono text-xs tabular-nums text-[var(--text-secondary)] px-2.5 py-1 rounded-md bg-[var(--bg-muted)] border border-[var(--border-subtle)]"
+              className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[11px] sm:text-xs tabular-nums text-[var(--text-secondary)]"
               aria-live="polite"
               aria-label="Session progress counters"
             >
@@ -83,7 +83,7 @@ export function ProblemBanner({
                 onClick={() => onToggleLanguage('en')}
                 className={`min-h-[36px] min-w-[44px] rounded-md px-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                   language === 'en'
-                    ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
+                    ? 'bg-[var(--accent-btn)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -95,7 +95,7 @@ export function ProblemBanner({
                 onClick={() => onToggleLanguage('hi')}
                 className={`min-h-[36px] min-w-[44px] rounded-md px-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                   language === 'hi'
-                    ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
+                    ? 'bg-[var(--accent-btn)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >

@@ -534,7 +534,7 @@ export function TutorDialogue({
               <button
                 type="button"
                 onClick={onStartNewRun}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[var(--accent-btn)] px-3 py-2 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 <span>{copy.startNewRunBtn}</span>
@@ -640,7 +640,7 @@ export function TutorDialogue({
               type="button"
               disabled={isCompleted || isSubmitting}
               onClick={() => onSubmitAttempt()}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--accent-btn)] px-4 py-2 text-sm font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSubmitting ? copy.submittingBtn : copy.submitBtn}
             </button>
