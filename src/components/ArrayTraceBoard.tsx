@@ -110,13 +110,21 @@ export function ArrayTraceBoard({
     },
     {
       id: 'iter1',
-      label: isIter1Partial ? 'Iter 1 (mid ok — update low)' : copy.checkpointIter1Label,
+      label: isIter1Partial
+        ? language === 'hi'
+          ? 'चरण 1 (mid सही — low अद्यतन करें)'
+          : 'Iter 1 (mid ok — update low)'
+        : copy.checkpointIter1Label,
       done: verifiedSteps.hasIter1Mid4 && verifiedSteps.hasLowUpdate5,
       partial: isIter1Partial,
     },
     {
       id: 'iter2',
-      label: isIter2Partial ? 'Iter 2 (mid ok — update high)' : copy.checkpointIter2Label,
+      label: isIter2Partial
+        ? language === 'hi'
+          ? 'चरण 2 (mid सही — high अद्यतन करें)'
+          : 'Iter 2 (mid ok — update high)'
+        : copy.checkpointIter2Label,
       done: verifiedSteps.hasIter2Mid6 && verifiedSteps.hasHighUpdate5,
       partial: isIter2Partial,
     },
@@ -517,6 +525,78 @@ export function ArrayTraceBoard({
         </div>
       )}
 
+      {/* Gamified Search Space Remaining Segmented Bar */}
+      {(() => {
+        const isTargetFound = showIter3 || verifiedSteps.hasIter3Mid5;
+        const activeRemainingCount = isTargetFound
+          ? 1
+          : leftDiscarded && rightDiscarded
+            ? 1
+            : leftDiscarded
+              ? 4
+              : 9;
+
+        const searchSpaceLabel = isTargetFound
+          ? language === 'hi'
+            ? '1/9 लक्ष्य मिला!'
+            : '1/9 Target Found!'
+          : leftDiscarded && rightDiscarded
+            ? language === 'hi'
+              ? '1/9 तत्व शेष'
+              : '1/9 items remaining'
+            : leftDiscarded
+              ? language === 'hi'
+                ? '4/9 तत्व शेष'
+                : '4/9 items remaining'
+              : language === 'hi'
+                ? '9/9 तत्व (संपूर्ण सरणी)'
+                : '9/9 items (full array)';
+
+        return (
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-2.5">
+            <div className="flex items-center justify-between text-xs mb-1.5">
+              <span className="font-semibold text-[var(--text-primary)]">
+                {language === 'hi' ? 'खोज क्षेत्र शेष:' : 'Search Space Remaining:'}{' '}
+                <span className="font-mono text-[var(--accent)] font-bold">
+                  {searchSpaceLabel}
+                </span>
+              </span>
+              <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+                {activeRemainingCount}/9
+              </span>
+            </div>
+            <div className="grid grid-cols-9 gap-1 h-2.5 sm:h-3">
+              {PRACTICE_ARRAY.map((val, idx) => {
+                const isCut =
+                  (leftDiscarded && idx <= 4) ||
+                  (rightDiscarded && idx >= 6);
+                const isTargetMatch = isTargetFound && idx === 5;
+                return (
+                  <m.div
+                    key={`search-space-seg-${idx}`}
+                    layout
+                    initial={{ opacity: 0.8 }}
+                    animate={{
+                      opacity: isCut ? 0.25 : 1,
+                      scaleY: isTargetMatch ? 1.25 : isCut ? 0.75 : 1,
+                    }}
+                    transition={{ duration: 0.2 }}
+                    className={`h-full rounded-xs transition-colors ${
+                      isTargetMatch
+                        ? 'bg-[var(--status-correct)] ring-1 ring-[var(--status-correct)]'
+                        : isCut
+                          ? 'bg-[var(--border-subtle)]'
+                          : 'bg-[var(--accent-btn)]'
+                    }`}
+                    title={`Index ${idx} (${val}): ${isCut ? 'Discarded' : isTargetMatch ? 'Target 31 Found' : 'Active search space'}`}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* 9-Cell Interactive Array Grid */}
       <div
         className="grid grid-cols-9 gap-0.5 sm:gap-1.5"
@@ -604,24 +684,24 @@ export function ArrayTraceBoard({
       {(leftDiscarded || rightDiscarded) && (
         <div className="flex flex-wrap items-center justify-center gap-2 rounded border border-dashed border-[var(--accent)]/50 bg-[var(--accent)]/5 py-1.5 px-2.5 text-center font-mono text-[11px] text-[var(--text-secondary)]">
           <span className="font-bold text-[var(--accent)]">
-            {language === 'hi' ? '✂️ अर्ध-विभाजन रेखा (Halving Cut):' : '✂️ Halving Cut:'}
+            {language === 'hi' ? '✂️ अर्ध-विभाजन रेखा:' : '✂️ Halving Cut:'}
           </span>
           {leftDiscarded && (
             <span className="font-semibold text-red-500 dark:text-red-400">
-              {language === 'hi' ? 'बायाँ भाग [0..4] त्यागा गया (≤ 23)' : 'Left half [0..4] cut (≤ 23)'}
+              {language === 'hi' ? 'बायाँ भाग [0..4] छोड़ा गया (≤ 23)' : 'Left half [0..4] cut (≤ 23)'}
             </span>
           )}
           {leftDiscarded && rightDiscarded && <span aria-hidden="true">·</span>}
           {rightDiscarded && (
             <span className="font-semibold text-red-500 dark:text-red-400">
-              {language === 'hi' ? 'दायाँ भाग [6..8] त्यागा गया (≥ 38)' : 'Right half [6..8] cut (≥ 38)'}
+              {language === 'hi' ? 'दायाँ भाग [6..8] छोड़ा गया (≥ 38)' : 'Right half [6..8] cut (≥ 38)'}
             </span>
           )}
           {showIter3 && (
             <>
               <span aria-hidden="true">·</span>
               <span className="font-bold text-[var(--status-correct)]">
-                {language === 'hi' ? 'लक्ष्य [5..5] पर पृथक!' : 'Target isolated at [5..5]!'}
+                {language === 'hi' ? 'लक्ष्य [5..5] पर मिला!' : 'Target isolated at [5..5]!'}
               </span>
             </>
           )}

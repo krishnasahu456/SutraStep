@@ -437,118 +437,181 @@ export function TutorDialogue({
               </div>
             </div>
 
-            {/* Spoiler-Free Practice Problem & Practice Task — 5 Things to Include */}
-            <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-xs">
-              <div className="font-semibold text-[var(--text-primary)]">
-                {copy.practiceTaskTitle}
+            {/* Crisp 3-Step Visual Strip Problem Card (Zero Answer Spoilers) */}
+            <div className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 sm:p-4 shadow-xs text-xs">
+              {/* Step 1: The Question */}
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold uppercase tracking-wider text-[var(--accent)]">
+                    {copy.practiceTaskTitle}
+                  </span>
+                  <span className="rounded bg-[var(--bg-muted)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+                    0-indexed · Length 9
+                  </span>
+                </div>
+                <p className="mt-1 text-[var(--text-secondary)] leading-relaxed">
+                  {language === 'hi' ? (
+                    <>
+                      <strong className="text-[var(--text-primary)]">प्रश्न:</strong> क्रमबद्ध सरणी{' '}
+                      <code className="font-mono font-semibold text-[var(--text-primary)]">
+                        [3, 8, 12, 17, 23, 31, 38, 42, 56]
+                      </code>{' '}
+                      में लक्ष्य <code className="font-mono font-bold text-[var(--accent)]">31</code> की खोज चरणबद्ध तरीके से समझाएँ।
+                    </>
+                  ) : (
+                    <>
+                      <strong className="text-[var(--text-primary)]">Question:</strong> Explain step-by-step how Binary Search locates target{' '}
+                      <code className="font-mono font-bold text-[var(--accent)]">31</code> in sorted array{' '}
+                      <code className="font-mono font-semibold text-[var(--text-primary)]">
+                        [3, 8, 12, 17, 23, 31, 38, 42, 56]
+                      </code>.
+                    </>
+                  )}
+                </p>
               </div>
-              <p className="mt-1 text-[var(--text-secondary)]">
-                {language === 'hi' ? (
-                  <>
-                    <strong>प्रश्न:</strong> 0-indexed sorted array{' '}
-                    <code className="font-mono text-[var(--text-primary)]">
-                      [3, 8, 12, 17, 23, 31, 38, 42, 56]
-                    </code>{' '}
-                    में Binary Search target{' '}
-                    <code className="font-mono font-semibold text-[var(--accent)]">31</code> को
-                    कैसे ढूँढता है, step-by-step ट्रेस करें।
-                  </>
-                ) : (
-                  <>
-                    <strong>Problem:</strong> Explain step-by-step how Binary Search locates target{' '}
-                    <code className="font-mono font-semibold text-[var(--accent)]">31</code> in
-                    the sorted 0-indexed array{' '}
-                    <code className="font-mono text-[var(--text-primary)]">
-                      [3, 8, 12, 17, 23, 31, 38, 42, 56]
-                    </code>
-                    .
-                  </>
-                )}
-              </p>
-              <div className="mt-2 space-y-1 font-mono text-[11px] text-[var(--text-secondary)]">
-                <div>
-                  • Formula:{' '}
-                  <code className="text-[var(--text-primary)]">mid = floor((low + high) / 2)</code>
+
+              {/* Step 2: 3 Visual Rules (GFG-style mini tiles) */}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 font-mono text-[11px]">
+                {/* Mini Tile 1: Bounds */}
+                <div className="flex flex-col justify-between rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-2.5">
+                  <span className="text-[9px] uppercase font-bold text-[var(--text-secondary)]">
+                    {language === 'hi' ? '1. प्रारंभिक सीमा' : '1. Initialize'}
+                  </span>
+                  <span className="font-bold text-[var(--text-primary)] mt-1">
+                    [low=0 .. high=n-1]
+                  </span>
                 </div>
-                <div>
-                  • Rule: If <code className="text-[var(--text-primary)]">array[mid] &lt; target</code>{' '}
-                  → <code className="text-[var(--text-primary)]">low = mid + 1</code>; if{' '}
-                  <code className="text-[var(--text-primary)]">array[mid] &gt; target</code> →{' '}
-                  <code className="text-[var(--text-primary)]">high = mid - 1</code>.
+
+                {/* Mini Tile 2: Mid Calculation */}
+                <div className="flex flex-col justify-between rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-2.5">
+                  <span className="text-[9px] uppercase font-bold text-[var(--text-secondary)]">
+                    {language === 'hi' ? '2. मध्य गणना' : '2. Compute Mid'}
+                  </span>
+                  <span className="font-bold text-[var(--text-primary)] mt-1">
+                    mid = floor((low+high)/2)
+                  </span>
+                </div>
+
+                {/* Mini Tile 3: Halving Rule */}
+                <div className="flex flex-col justify-between rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-2.5">
+                  <span className="text-[9px] uppercase font-bold text-[var(--text-secondary)]">
+                    {language === 'hi' ? '3. विभाजन नियम' : '3. Halving Rule'}
+                  </span>
+                  <span className="font-semibold text-[var(--text-primary)] mt-1 text-[10px]">
+                    [██░░] &lt; Go Right (low=mid+1) | &gt; Go Left (high=mid-1)
+                  </span>
                 </div>
               </div>
-              <div className="mt-2.5 border-t border-[var(--border-subtle)] pt-2">
-                <div className="font-semibold text-[var(--text-primary)]">
-                  {language === 'hi'
-                    ? 'अभ्यास कार्य — शामिल करने योग्य 5 बिंदु:'
-                    : 'Practice Task — 5 Things to Include:'}
+
+              {/* Step 3: Your 5-Point Checklist as Compact Horizontal Check-Pills */}
+              <div className="border-t border-[var(--border-subtle)] pt-2.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)] mb-1.5">
+                  <span>
+                    {language === 'hi'
+                      ? 'अभ्यास कार्य — शामिल करने योग्य 5 बिंदु:'
+                      : 'Practice Task — 5 Things to Include:'}
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                    {completedMissionCount}/5
+                  </span>
                 </div>
-                <ol className="mt-1.5 list-inside list-decimal space-y-1 text-[11px] text-[var(--text-secondary)]">
+                <div className="flex flex-wrap gap-1.5">
                   {fivePointMission.map((item) => (
-                    <li key={item.id}>{item.text}</li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-
-            <p className="text-sm text-[var(--text-primary)]">{copy.emptyPromptGuide}</p>
-
-            {/* Student Persona Modes Toggle Row */}
-            <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
-                <UserCheck className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
-                <span>{copy.studentPersonasTitle}:</span>
-              </span>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {STUDENT_PERSONAS.map((persona) => {
-                  const preset = SAMPLE_PRESETS.find((p) => p.id === persona.presetId);
-                  return (
-                    <button
-                      key={persona.id}
-                      type="button"
-                      onClick={() => {
-                        if (preset) {
-                          setDropWarning(null);
-                          onDraftChange(preset.text);
-                        }
-                      }}
-                      className="flex min-h-[44px] flex-col items-start justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-left transition-colors hover:border-[var(--accent)]"
+                    <span
+                      key={item.id}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                        item.done
+                          ? 'border-[var(--status-correct)] bg-[var(--status-correct-bg)] text-[var(--status-correct)] font-bold'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-muted)] text-[var(--text-secondary)]'
+                      }`}
                     >
-                      <span className="text-xs font-semibold text-[var(--text-primary)]">
-                        {persona.name}
-                      </span>
-                      <span className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                        {language === 'hi' ? persona.profileHi : persona.profileEn}
-                      </span>
-                    </button>
-                  );
-                })}
+                      <span className="font-mono">{item.done ? '✓' : '○'}</span>
+                      <span>{item.text}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="border-t border-[var(--border-subtle)] pt-3">
-              <p className="text-xs font-semibold text-[var(--text-secondary)]">
-                {copy.presetsPrompt}
-              </p>
-              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {SAMPLE_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => {
-                      setDropWarning(null);
-                      onDraftChange(preset.text);
-                    }}
-                    className="flex min-h-[44px] flex-col items-start justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-left transition-colors hover:border-[var(--accent)]"
-                  >
-                    <span className="text-xs font-semibold text-[var(--text-primary)]">
-                      {language === 'hi' ? preset.shortLabelHi : preset.shortLabelEn}
+            {/* Unified 3-Card Presets Row with Student Persona Tags */}
+            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[var(--text-secondary)]">
+                  {copy.presetsPrompt}
+                </span>
+                <span className="text-[10px] text-[var(--text-secondary)] font-mono">
+                  {language === 'hi' ? '3 एकीकृत प्रारूप' : '3 unified presets'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {/* Preset 1: Linear-Scan Trap (Aarav) */}
+                <button
+                  key="preset-1-aarav"
+                  type="button"
+                  onClick={() => {
+                    setDropWarning(null);
+                    onDraftChange(SAMPLE_PRESETS[0].text);
+                  }}
+                  className="flex min-h-[52px] flex-col items-start justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 text-left transition-all hover:border-[var(--accent)] hover:shadow-xs"
+                >
+                  <div className="flex items-center justify-between w-full gap-1">
+                    <span className="text-xs font-bold text-[var(--text-primary)]">
+                      {language === 'hi' ? SAMPLE_PRESETS[0].shortLabelHi : SAMPLE_PRESETS[0].shortLabelEn}
                     </span>
-                    <span className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                      {language === 'hi' ? preset.tagHi : preset.tagEn}
+                    <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 dark:text-amber-300">
+                      {language === 'hi' ? 'आरव (1st-Yr)' : 'Aarav (1st-Yr)'}
                     </span>
-                  </button>
-                ))}
+                  </div>
+                  <span className="mt-1 text-[11px] text-[var(--text-secondary)] line-clamp-2">
+                    {language === 'hi' ? 'रैखिक खोज जाल: 3..31 एक-एक करके' : 'Linear-scan trap checking 3..31 sequentially'}
+                  </span>
+                </button>
+
+                {/* Preset 2: Partial Trace (Priya) */}
+                <button
+                  key="preset-2-priya"
+                  type="button"
+                  onClick={() => {
+                    setDropWarning(null);
+                    onDraftChange(SAMPLE_PRESETS[1].text);
+                  }}
+                  className="flex min-h-[52px] flex-col items-start justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 text-left transition-all hover:border-[var(--accent)] hover:shadow-xs"
+                >
+                  <div className="flex items-center justify-between w-full gap-1">
+                    <span className="text-xs font-bold text-[var(--text-primary)]">
+                      {language === 'hi' ? SAMPLE_PRESETS[1].shortLabelHi : SAMPLE_PRESETS[1].shortLabelEn}
+                    </span>
+                    <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-[9px] font-bold text-sky-700 dark:text-sky-300">
+                      {language === 'hi' ? 'प्रिया (प्लेसमेंट)' : 'Priya (Prep)'}
+                    </span>
+                  </div>
+                  <span className="mt-1 text-[11px] text-[var(--text-secondary)] line-clamp-2">
+                    {language === 'hi' ? 'आंशिक ट्रेस: बिना सीमा अद्यतन के' : 'Partial trace without boundary updates'}
+                  </span>
+                </button>
+
+                {/* Preset 3: Complete Trace */}
+                <button
+                  key="preset-3-complete"
+                  type="button"
+                  onClick={() => {
+                    setDropWarning(null);
+                    onDraftChange(SAMPLE_PRESETS[2].text);
+                  }}
+                  className="flex min-h-[52px] flex-col items-start justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 text-left transition-all hover:border-[var(--accent)] hover:shadow-xs"
+                >
+                  <div className="flex items-center justify-between w-full gap-1">
+                    <span className="text-xs font-bold text-[var(--text-primary)]">
+                      {language === 'hi' ? SAMPLE_PRESETS[2].shortLabelHi : SAMPLE_PRESETS[2].shortLabelEn}
+                    </span>
+                    <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 dark:text-emerald-300">
+                      {language === 'hi' ? 'सटीक हल' : 'Verified'}
+                    </span>
+                  </div>
+                  <span className="mt-1 text-[11px] text-[var(--text-secondary)] line-clamp-2">
+                    {language === 'hi' ? 'संपूर्ण 3-पुनरावृत्ति ट्रेस' : 'Complete 3-iteration verified trace'}
+                  </span>
+                </button>
               </div>
             </div>
           </div>

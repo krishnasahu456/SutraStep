@@ -42,7 +42,7 @@ export function ArchitectureView({ language, runState }: ArchitectureViewProps) 
         ? 'Clarify (Max 1 Hint Cap)'
         : 'Clarify / Hint 1',
       detail: isHi
-        ? 'Agar Turn 1 pe Clarify hua toh total hints = 1 cap'
+        ? 'प्रथम प्रयास में स्पष्टीकरण होने पर कुल संकेत 1 तक सीमित रहते हैं'
         : 'Turn-1 Clarify caps total hints at 1; Hint 1 targets misconception',
       active: isClarifyOrHint1,
       done: runState.turns >= 2 || isCompleted,
@@ -51,7 +51,7 @@ export function ArchitectureView({ language, runState }: ArchitectureViewProps) 
       id: 'turn2_hint2',
       title: 'Turn 2 -> Hint 2',
       detail: isHi
-        ? 'Partial trace abhi bhi incomplete hai toh Hint 2 (bina spoil kiye)'
+        ? 'अधूरी व्याख्या रहने पर बिना उत्तर खोले संकेत 2 दिया जाता है'
         : 'Remaining gaps trigger Hint 2 without spoiling future mids',
       active: isTurn2OrHint2,
       done: runState.turns >= 3 || isCompleted,
@@ -65,7 +65,7 @@ export function ArchitectureView({ language, runState }: ArchitectureViewProps) 
             ? 'Worked Solution Revealed'
             : 'Turn 3 -> Summary / Reveal',
       detail: isHi
-        ? '0 hints solve = Demonstrated Understanding · Turn 3 = Worked Solution'
+        ? '0 संकेत पर पूर्ण समझ · प्रयास 3 पर संपूर्ण हल उद्घाटित'
         : '0-hint solve = Demonstrated Understanding · Turn 3 fail = Reveal',
       active: isCompleted,
       done: isCompleted,
@@ -186,7 +186,7 @@ export function ArchitectureView({ language, runState }: ArchitectureViewProps) 
             <Lock className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
             <span>
               {isHi
-                ? 'Privacy & Prompt-Safety Pipeline'
+                ? 'गोपनीयता एवं सुरक्षा प्रणाली'
                 : 'Privacy & Prompt-Safety Pipeline'}
             </span>
           </h3>
@@ -194,19 +194,19 @@ export function ArchitectureView({ language, runState }: ArchitectureViewProps) 
             <li>
               <strong>1. Browser PII Mask:</strong>{' '}
               {isHi
-                ? 'Indian phone (+91/10-digit) -> 12-digit Aadhaar -> Email locally redact hote hain.'
+                ? 'भारतीय फ़ोन (+91/10-अंक), 12-अंक आधार तथा ईमेल प्रेषण से पूर्व स्थानीय रूप से हटाए जाते हैं।'
                 : 'Indian phone (+91/10-digit) -> 12-digit Aadhaar -> Email redacted before network calls.'}
             </li>
             <li>
               <strong>2. Untrusted Isolation:</strong>{' '}
               {isHi
-                ? 'Override sentences strip hokar learner reasoning <untrusted_input> mein jaati hai.'
+                ? 'आदेश उल्लंघन वाले वाक्य हटाकर छात्र प्रविष्टि को <untrusted_input> में सुरक्षित रखा जाता है।'
                 : 'Injection overrides are stripped; study reasoning is wrapped in <untrusted_input>.'}
             </li>
             <li>
               <strong>3. Post-Agent Guard:</strong>{' '}
               {isHi
-                ? 'Zod JSON schema + server allowedActions + TypeScript state machine spoiler block karti hai.'
+                ? 'Zod स्कीमा, अनुमत क्रियाएँ तथा स्टेट मशीन अनपेक्षित उत्तर प्रकटीकरण रोकते हैं।'
                 : 'Zod schema + allowedActions enum + TypeScript post-guard enforce turn/hint caps.'}
             </li>
           </ul>

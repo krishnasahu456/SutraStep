@@ -127,7 +127,7 @@ export function runBoundedLogicLab(config: LogicLabConfig): LogicLabCaseResult[]
             ? 'Infinite loop caught at 25 steps: keeping mid inside the boundary update prevents low/high from crossing.'
             : 'Infinite loop caught at 25 steps.',
         reasonHi:
-          '25 iterations par infinite loop pakda gaya: low = mid ya high = mid rakhne se search range shrink nahi hoti!',
+          '25 चरणों पर असीमित लूप (Infinite loop) पकड़ा गया: low = mid अथवा high = mid रखने से खोज क्षेत्र संकुचित नहीं होता!',
       };
     }
 
@@ -143,7 +143,7 @@ export function runBoundedLogicLab(config: LogicLabConfig): LogicLabCaseResult[]
         status: 'PASS',
         iterations,
         reasonEn: `Returned ${actual} in ${iterations} iteration(s).`,
-        reasonHi: `${iterations} iteration(s) mein sahi result ${actual} mila.`,
+        reasonHi: `${iterations} चरण(ओं) में सही परिणाम ${actual} प्राप्त हुआ।`,
       };
     }
 
@@ -153,8 +153,8 @@ export function runBoundedLogicLab(config: LogicLabConfig): LogicLabCaseResult[]
         : `Returned ${actual} instead of ${tc.expected}.`;
     const reasonHi =
       config.loopCondition === 'low < high'
-        ? `${tc.expected} ke bajaye ${actual} mila: 'low < high' aakhiri low == high element ko check kiye bina loop rok deta hai.`
-        : `${tc.expected} ke bajaye ${actual} mila.`;
+        ? `अपेक्षित ${tc.expected} के स्थान पर ${actual} प्राप्त हुआ: 'low < high' अंतिम low == high तत्व की जाँच से पूर्व ही लूप समाप्त कर देता है।`
+        : `अपेक्षित ${tc.expected} के स्थान पर ${actual} प्राप्त हुआ।`;
 
     return {
       id: tc.id,

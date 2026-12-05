@@ -84,7 +84,7 @@ export function CodeLogicLab({
             <Code2 className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
             <span>
               {isHi
-                ? 'लाइव कोड व्यूअर (Synchronized Code View)'
+                ? 'लाइव कोड व्यूअर'
                 : 'Synchronized Code View'}
             </span>
           </h3>
@@ -157,13 +157,13 @@ export function CodeLogicLab({
               <FlaskConical className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
               <span>
                 {isHi
-                  ? '6-Test-Case लॉजिक लैब (Zero-Eval Bounded Lab)'
+                  ? '6 टेस्ट केस लॉजिक लैब'
                   : '6-Test-Case Logic Lab (Bounded & Safe)'}
               </span>
             </h3>
             <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
               {isHi
-                ? 'Loop condition और boundary updates बदलकर देखें कि कौन-सा bug infinite loop या off-by-one fail करता है।'
+                ? 'लूप शर्त और सीमा अद्यतन बदलकर देखें कि कौन सी गलती असीमित लूप अथवा विफलता उत्पन्न करती है।'
                 : 'Swap loop condition or boundary updates to see which classic student bugs fail [8] or trigger a bounded infinite loop.'}
             </p>
           </div>
@@ -184,7 +184,7 @@ export function CodeLogicLab({
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <div className="space-y-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
             <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
-              {isHi ? '1. लूप शर्त (1. Loop Condition)' : '1. Loop Condition'}
+              {isHi ? '1. लूप शर्त' : '1. Loop Condition'}
             </div>
             <div className="flex flex-col gap-1">
               {(['low <= high', 'low < high'] as LoopConditionOption[]).map((opt) => (
@@ -261,7 +261,7 @@ export function CodeLogicLab({
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
               {isHi
-                ? '6 Section F Test Cases चलाएँ (Run 6 Section F Test Cases)'
+                ? '6 टेस्ट केस चलाएँ'
                 : 'Run 6 Section F Test Cases'}
             </span>
           </button>

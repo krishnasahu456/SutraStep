@@ -63,7 +63,7 @@ function simulateBinarySearch(prob: ExtensionProblem): SimStep[] {
         midValue,
         formula,
         comparisonEn: `array[${mid}] = ${midValue} == target ${target} -> Found at index ${mid}`,
-        comparisonHi: `array[${mid}] = ${midValue} == target ${target} -> Index ${mid} par mil gaya!`,
+        comparisonHi: `array[${mid}] = ${midValue} == target ${target} -> सूचकांक ${mid} पर लक्ष्य प्राप्त हुआ!`,
         done: true,
         foundIndex: mid,
         isTerminatedEmpty: false,
@@ -79,7 +79,7 @@ function simulateBinarySearch(prob: ExtensionProblem): SimStep[] {
         midValue,
         formula,
         comparisonEn: `array[${mid}] = ${midValue} < ${target} -> Target is larger, update low = mid + 1 = ${mid + 1}`,
-        comparisonHi: `array[${mid}] = ${midValue} < ${target} -> Target bada hai, low = mid + 1 = ${mid + 1}`,
+        comparisonHi: `array[${mid}] = ${midValue} < ${target} -> लक्ष्य बड़ा है, अतः low = mid + 1 = ${mid + 1} निर्धारित करें`,
         done: false,
         foundIndex: -1,
         isTerminatedEmpty: false,
@@ -95,7 +95,7 @@ function simulateBinarySearch(prob: ExtensionProblem): SimStep[] {
         midValue,
         formula,
         comparisonEn: `array[${mid}] = ${midValue} > ${target} -> Target is smaller, update high = mid - 1 = ${mid - 1}`,
-        comparisonHi: `array[${mid}] = ${midValue} > ${target} -> Target chhota hai, high = mid - 1 = ${mid - 1}`,
+        comparisonHi: `array[${mid}] = ${midValue} > ${target} -> लक्ष्य छोटा है, अतः high = mid - 1 = ${mid - 1} निर्धारित करें`,
         done: false,
         foundIndex: -1,
         isTerminatedEmpty: false,
@@ -115,7 +115,7 @@ function simulateBinarySearch(prob: ExtensionProblem): SimStep[] {
       midValue: -1,
       formula: `Loop terminates: low (${low}) > high (${high})`,
       comparisonEn: `low (${low}) > high (${high}): Search range is empty -> Return -1`,
-      comparisonHi: `low (${low}) > high (${high}): Search range khatam -> -1 return karo`,
+      comparisonHi: `low (${low}) > high (${high}): खोज क्षेत्र रिक्त -> -1 लौटाएँ`,
       done: true,
       foundIndex: -1,
       isTerminatedEmpty: true,
@@ -238,7 +238,7 @@ export function ExtensionSimulator({ language }: ExtensionSimulatorProps) {
         correct: true,
         message:
           language === 'hi'
-            ? `सही अनुमान! array[${activeStep.mid}] = ${activeStep.midValue} की तुलना target ${currentProb.target} से करने पर अगला step खुल रहा है...`
+            ? `सटीक अनुमान! array[${activeStep.mid}] = ${activeStep.midValue} की तुलना लक्ष्य ${currentProb.target} से करने पर अगला चरण उद्घाटित हो रहा है...`
             : `Correct prediction! Advancing to the next iteration based on array[${activeStep.mid}] = ${activeStep.midValue} vs target ${currentProb.target}...`,
       });
       predictTimerRef.current = setTimeout(() => {
@@ -251,7 +251,7 @@ export function ExtensionSimulator({ language }: ExtensionSimulatorProps) {
         correct: false,
         message:
           language === 'hi'
-            ? `ध्यान से देखें: array[${activeStep.mid}] = ${activeStep.midValue} और target = ${currentProb.target} है। किस हिस्से को discard करना होगा?`
+            ? `पुनः विचार करें: array[${activeStep.mid}] = ${activeStep.midValue} और लक्ष्य = ${currentProb.target} है। किस भाग को छोड़ना होगा?`
             : `Check again: array[${activeStep.mid}] = ${activeStep.midValue} compared with target ${currentProb.target}. Which half gets discarded?`,
       });
     }
@@ -403,7 +403,7 @@ export function ExtensionSimulator({ language }: ExtensionSimulatorProps) {
           <div className="space-y-2.5 rounded-lg border border-[var(--accent)]/40 bg-[var(--tutor-surface)] p-3.5">
             <div className="text-xs font-semibold text-[var(--text-primary)]">
               {language === 'hi'
-                ? `अगले कदम का अनुमान लगाएँ: array[${activeStep.mid}] = ${activeStep.midValue} है और Target = ${currentProb.target} है — अगला अपडेट क्या होगा?`
+                ? `अगले कदम का अनुमान लगाएँ: array[${activeStep.mid}] = ${activeStep.midValue} और लक्ष्य = ${currentProb.target} है — अगला बदलाव क्या होगा?`
                 : `Predict Next Move: array[${activeStep.mid}] = ${activeStep.midValue} and target = ${currentProb.target} — what happens next?`}
             </div>
             <div className="flex flex-wrap gap-2">
@@ -412,21 +412,21 @@ export function ExtensionSimulator({ language }: ExtensionSimulatorProps) {
                 onClick={() => handlePredictChoice('right')}
                 className="min-h-[38px] rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
               >
-                Update low = mid + 1 (search right)
+                {language === 'hi' ? 'low = mid + 1 करें (दायाँ देखें)' : 'Update low = mid + 1 (search right)'}
               </button>
               <button
                 type="button"
                 onClick={() => handlePredictChoice('left')}
                 className="min-h-[38px] rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
               >
-                Update high = mid - 1 (search left)
+                {language === 'hi' ? 'high = mid - 1 करें (बायाँ देखें)' : 'Update high = mid - 1 (search left)'}
               </button>
               <button
                 type="button"
                 onClick={() => handlePredictChoice('found')}
                 className="min-h-[38px] rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
               >
-                Target found / Stop
+                {language === 'hi' ? 'लक्ष्य मिल गया / रुकें' : 'Target found / Stop'}
               </button>
             </div>
             {predictionFeedback && (

@@ -170,7 +170,7 @@ function buildSystemInstruction(
 ): string {
   const langLabel =
     language === 'hi'
-      ? 'pure, encouraging, and grammatically correct standard Hindi in Devanagari script (शुद्ध एवं सहज मानक हिंदी). Keep universal programming variables and terms (low, high, mid, array[mid], 0..8, 31, O(log n)) in clean English, and strictly avoid Romanized Hinglish slang or colloquial shortcuts'
+      ? 'Clear, simple, natural everyday Hindi in Devanagari script—do NOT use Romanized Hindi words like "aapne", "bada", "karein", "samjhao"; keep ONLY exact code identifiers (low, high, mid, array[mid], Binary Search, 0..8, 31) in English.'
       : 'clear, encouraging English';
 
   return [
