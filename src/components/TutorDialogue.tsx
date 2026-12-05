@@ -665,7 +665,7 @@ export function TutorDialogue({
 
             <textarea
               id="learner-reasoning"
-              rows={3}
+              rows={4}
               maxLength={MAX_INPUT_CHARS}
               disabled={isSubmitting}
               value={draft}

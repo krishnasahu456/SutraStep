@@ -383,12 +383,12 @@ export function ExtensionSimulator({ language }: ExtensionSimulatorProps) {
                   key={idx}
                   layout
                   role="listitem"
-                  className={`flex flex-col items-center justify-between rounded-sm border px-1 py-3 text-center transition-colors ${cellClass}`}
+                  className={`flex flex-col items-center justify-between rounded-sm border px-0.5 py-2 text-center transition-colors sm:px-1 sm:py-3 ${cellClass}`}
                 >
                   <span className="font-mono text-[10px] tabular-nums text-[var(--text-secondary)]">
                     [{idx}]
                   </span>
-                  <span className="my-1 font-mono text-sm font-bold tabular-nums">{val}</span>
+                  <span className="my-1 font-mono text-xs font-bold tabular-nums sm:text-sm">{val}</span>
                   <span className="h-4 font-mono text-[10px] uppercase">
                     {isMid ? 'mid' : isOutOfBounds ? '×' : ''}
                   </span>

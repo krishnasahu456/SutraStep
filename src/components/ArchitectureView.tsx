@@ -90,8 +90,13 @@ export function ArchitectureView({ language, runState }: ArchitectureViewProps) 
           </p>
         </div>
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-3 py-1.5 font-mono text-xs tabular-nums text-[var(--text-primary)]">
-          Status: {runState.status === 'completed_correct' ? 'Confirmed' : runState.status === 'completed_revealed' ? 'Worked Solution Shown' : 'In Progress'} · Turn {runState.turns}/3 · Hints {runState.hintsUsed}/{maxHints}
-          {lastAction ? ` · Last Step: ${lastAction === 'SUMMARY_CORRECT' ? 'Confirmed' : lastAction === 'CLARIFY' ? 'Clarification' : lastAction === 'HINT_1' ? 'Hint 1' : lastAction === 'HINT_2' ? 'Hint 2' : lastAction === 'REDIRECT' ? 'Guided Redirect' : lastAction === 'REVEAL_SOLUTION' ? 'Worked Solution' : lastAction}` : ''}
+          {isHi ? 'स्थिति (Status): ' : 'Status: '}
+          {runState.status === 'completed_correct'
+            ? isHi ? 'सत्यापित (Confirmed)' : 'Confirmed'
+            : runState.status === 'completed_revealed'
+              ? isHi ? 'हल दिखाया गया (Worked Solution Shown)' : 'Worked Solution Shown'
+              : isHi ? 'प्रगति पर (In Progress)' : 'In Progress'} · {isHi ? 'टर्न' : 'Turn'} {runState.turns}/3 · {isHi ? 'संकेत' : 'Hints'} {runState.hintsUsed}/{maxHints}
+          {lastAction ? ` · ${isHi ? 'अंतिम कदम (Last Step)' : 'Last Step'}: ${lastAction === 'SUMMARY_CORRECT' ? (isHi ? 'सत्यापित' : 'Confirmed') : lastAction === 'CLARIFY' ? (isHi ? 'स्पष्टीकरण' : 'Clarification') : lastAction === 'HINT_1' ? (isHi ? 'संकेत 1' : 'Hint 1') : lastAction === 'HINT_2' ? (isHi ? 'संकेत 2' : 'Hint 2') : lastAction === 'REDIRECT' ? (isHi ? 'पुनः मार्गदर्शन' : 'Guided Redirect') : lastAction === 'REVEAL_SOLUTION' ? (isHi ? 'पूर्ण हल' : 'Worked Solution') : lastAction}` : ''}
         </div>
       </div>
 
