@@ -737,6 +737,128 @@ describe('API /api/tutor Validation, Key Guard & Rate Limit', () => {
     restoreEnvVar('GEMINI_API_KEY_2', oldK2);
     restoreEnvVar('GEMINI_API_KEY_3', oldK3);
   });
+
+  it('Returns 200 OK structured JSON, strips control chars, hits SHA-256 cache on repeat, and misses when priorTurns changes', async () => {
+    const oldKey = process.env.GEMINI_API_KEY;
+    const oldPool = process.env.GEMINI_API_KEYS;
+    const oldK1 = process.env.GEMINI_API_KEY_1;
+    const oldK2 = process.env.GEMINI_API_KEY_2;
+    const oldK3 = process.env.GEMINI_API_KEY_3;
+
+    process.env.GEMINI_API_KEY = 'cache-test-key';
+    process.env.GEMINI_API_KEYS = '';
+    delete process.env.GEMINI_API_KEY_1;
+    delete process.env.GEMINI_API_KEY_2;
+    delete process.env.GEMINI_API_KEY_3;
+
+    generateContentMock.mockReset();
+    generateContentMock.mockResolvedValue({
+      text: JSON.stringify({
+        verdict: 'PARTIAL',
+        actionTaken: 'HINT_1',
+        detectedMisconception: 'INCOMPLETE_TRACE',
+        verifiedSteps: {
+          hasInitBounds: true,
+          hasIter1Mid4: true,
+          hasLowUpdate5: false,
+          hasIter2Mid6: false,
+          hasHighUpdate5: false,
+          hasIter3Mid5: false,
+          hasInspectedCount3: false,
+        },
+        tutorReply: 'Good start! Since array[4] = 23 < 31, why can we discard the left half?',
+        evidenceSummary: 'Initial bounds and mid=4 verified.',
+        nextStepRecommendation: 'Update low = mid + 1 = 5.',
+      }),
+    });
+
+    const baseBody = {
+      learnerMessage: 'cache test\u0007: low=0, high=8, mid=4',
+      turnNumber: 1,
+      hintsUsed: 0,
+      clarificationUsed: false,
+      allowedActions: ['HINT_1'],
+      language: 'en',
+      priorTurns: [],
+      localVerifiedSteps: {
+        hasInitBounds: true,
+        hasIter1Mid4: true,
+        hasLowUpdate5: false,
+        hasIter2Mid6: false,
+        hasHighUpdate5: false,
+        hasIter3Mid5: false,
+        hasInspectedCount3: false,
+      },
+      localMisconception: 'INCOMPLETE_TRACE',
+    };
+
+    const req1 = {
+      method: 'POST',
+      headers: { 'x-forwarded-for': '203.0.113.99' },
+      body: baseBody,
+    } as unknown as Request;
+    const mock1 = createMockRes();
+    await handleTutorRequest(req1, mock1.res);
+    const out1 = mock1.getResult();
+
+    expect(out1.statusCode).toBe(200);
+    expect(out1.jsonBody).toMatchObject({
+      verdict: 'PARTIAL',
+      actionTaken: 'HINT_1',
+      modelUsed: 'gemini-3.5-flash-lite',
+      cacheStatus: 'MISS',
+    });
+    expect(generateContentMock).toHaveBeenCalledTimes(1);
+    const firstCallArgs = generateContentMock.mock.calls[0]?.[0] as {
+      contents?: Array<{ parts?: Array<{ text?: string }> }>;
+    };
+    expect(firstCallArgs?.contents?.[0]?.parts?.[0]?.text).not.toContain('\u0007');
+
+    // Identical payload (including control-char stripped equivalence) -> HIT
+    const req2 = {
+      method: 'POST',
+      headers: { 'x-forwarded-for': '203.0.113.99' },
+      body: { ...baseBody, learnerMessage: 'cache test: low=0, high=8, mid=4' },
+    } as unknown as Request;
+    const mock2 = createMockRes();
+    await handleTutorRequest(req2, mock2.res);
+    const out2 = mock2.getResult();
+
+    expect(out2.statusCode).toBe(200);
+    expect(out2.jsonBody).toMatchObject({ cacheStatus: 'HIT' });
+    expect(generateContentMock).toHaveBeenCalledTimes(1);
+
+    // Changed priorTurns -> MISS
+    const req3 = {
+      method: 'POST',
+      headers: { 'x-forwarded-for': '203.0.113.99' },
+      body: {
+        ...baseBody,
+        turnNumber: 2,
+        priorTurns: [
+          {
+            turnNumber: 1,
+            learnerSummary: 'initial attempt',
+            actionTaken: 'CLARIFY',
+            verdict: 'PARTIAL',
+          },
+        ],
+      },
+    } as unknown as Request;
+    const mock3 = createMockRes();
+    await handleTutorRequest(req3, mock3.res);
+    const out3 = mock3.getResult();
+
+    expect(out3.statusCode).toBe(200);
+    expect(out3.jsonBody).toMatchObject({ cacheStatus: 'MISS' });
+    expect(generateContentMock).toHaveBeenCalledTimes(2);
+
+    restoreEnvVar('GEMINI_API_KEY', oldKey);
+    restoreEnvVar('GEMINI_API_KEYS', oldPool);
+    restoreEnvVar('GEMINI_API_KEY_1', oldK1);
+    restoreEnvVar('GEMINI_API_KEY_2', oldK2);
+    restoreEnvVar('GEMINI_API_KEY_3', oldK3);
+  });
 });
 
 describe('Source Integrity: UTF-8 Cleanliness & India-First Compliance', () => {

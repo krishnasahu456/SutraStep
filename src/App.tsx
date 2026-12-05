@@ -452,6 +452,12 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <LazyMotion features={domAnimation}>
         <div className="flex min-h-screen text-[var(--text-primary)]">
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-[var(--accent-btn)] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+          >
+            Skip to main content
+          </a>
           <AppSidebar
             language={prefs.language}
             activeTab={activeTab}
@@ -476,7 +482,7 @@ export default function App() {
               onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
             />
 
-            <main className="mx-auto w-full max-w-[1320px] flex-1 px-3 py-4 sm:px-6 sm:py-6">
+            <main id="main-content" className="mx-auto w-full max-w-[1320px] flex-1 px-3 py-4 sm:px-6 sm:py-6">
               <AnimatePresence mode="wait">
                 {activeTab === 'simulator' ? (
                   <m.div

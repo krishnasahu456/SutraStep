@@ -1,6 +1,4 @@
 import {
-  ArrowLeft,
-  ArrowRight,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -8,15 +6,17 @@ import {
   ChevronUp,
   Eye,
   EyeOff,
-  Flame,
   Lock,
   Pause,
   Pin,
   Play,
   RotateCcw,
+  ShieldCheck,
   Target,
-  Trophy,
   Zap,
+  ArrowLeft,
+  ArrowRight,
+  Compass,
 } from 'lucide-react';
 import { m } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
@@ -26,7 +26,6 @@ import {
   PRACTICE_TARGET,
   REFERENCE_ITERATIONS,
   UI_COPY,
-  getGamificationBadge,
 } from '../data/conceptCard';
 import type { Language, RunStatus, VerifiedSteps } from '../types/tutor';
 
@@ -161,7 +160,6 @@ export function ArrayTraceBoard({
   ];
 
   const deducedCount = discoveryCheckpoints.filter((cp) => cp.done).length;
-  const xpEarned = isCompletedCorrect ? 100 : deducedCount * 20;
   const streakCount = Math.min(
     3,
     [
@@ -170,7 +168,17 @@ export function ArrayTraceBoard({
       verifiedSteps.hasIter3Mid5,
     ].filter(Boolean).length,
   );
-  const rankBadge = getGamificationBadge(deducedCount, language);
+  const stageText = isCompletedCorrect
+    ? isHi
+      ? 'हल पूर्ण'
+      : 'Solved'
+    : deducedCount > 0
+      ? isHi
+        ? 'ट्रेसिंग'
+        : 'Tracing'
+      : isHi
+        ? 'प्रयास 0'
+        : 'Turn 0';
 
   // Effective pointers for multi-colored arena cells
   const activeLowPtr =
@@ -272,21 +280,23 @@ export function ArrayTraceBoard({
   };
 
   const handleHalfCutLeft = () => {
-    const curMid = Math.floor((arenaLow + arenaHigh) / 2);
-    const nextHigh = Math.max(arenaLow, curMid - 1);
-    const nextMid = Math.floor((arenaLow + nextHigh) / 2);
+    if (pinnedIndices.mid === null) return;
+    const curLow = pinnedIndices.low ?? arenaLow;
+    const nextHigh = Math.max(curLow, pinnedIndices.mid - 1);
     setArenaHigh(nextHigh);
     setArenaActive(true);
-    setPinnedIndices({ low: arenaLow, high: nextHigh, mid: nextMid });
+    setPinnedIndices({ low: curLow, high: nextHigh, mid: null });
+    setActivePinTool('mid');
   };
 
   const handleHalfCutRight = () => {
-    const curMid = Math.floor((arenaLow + arenaHigh) / 2);
-    const nextLow = Math.min(arenaHigh, curMid + 1);
-    const nextMid = Math.floor((nextLow + arenaHigh) / 2);
+    if (pinnedIndices.mid === null) return;
+    const curHigh = pinnedIndices.high ?? arenaHigh;
+    const nextLow = Math.min(curHigh, pinnedIndices.mid + 1);
     setArenaLow(nextLow);
     setArenaActive(true);
-    setPinnedIndices({ low: nextLow, high: arenaHigh, mid: nextMid });
+    setPinnedIndices({ low: nextLow, high: curHigh, mid: null });
+    setActivePinTool('mid');
   };
 
   const handleResetBounds = () => {
@@ -300,19 +310,13 @@ export function ArrayTraceBoard({
 
   const handleInsertPins = () => {
     if (!onInsertPins) return;
-    const effLow = pinnedIndices.low ?? (arenaActive ? arenaLow : null);
-    const effHigh = pinnedIndices.high ?? (arenaActive ? arenaHigh : null);
-    const effMid =
-      pinnedIndices.mid ??
-      (effLow !== null && effHigh !== null && effLow <= effHigh
-        ? Math.floor((effLow + effHigh) / 2)
-        : null);
-
     const parts: string[] = [];
-    if (effLow !== null) parts.push(`low=${effLow}`);
-    if (effHigh !== null) parts.push(`high=${effHigh}`);
-    if (effMid !== null) {
-      parts.push(`mid=${effMid} (array[${effMid}]=${PRACTICE_ARRAY[effMid]})`);
+    if (pinnedIndices.low !== null) parts.push(`low=${pinnedIndices.low}`);
+    if (pinnedIndices.high !== null) parts.push(`high=${pinnedIndices.high}`);
+    if (pinnedIndices.mid !== null) {
+      parts.push(
+        `mid=${pinnedIndices.mid} (array[${pinnedIndices.mid}]=${PRACTICE_ARRAY[pinnedIndices.mid]})`,
+      );
     }
     if (parts.length === 0) return;
     onInsertPins(parts.join(', '));
@@ -378,17 +382,17 @@ export function ArrayTraceBoard({
         </div>
       </div>
 
-      {/* Gamified Mission HUD Strip */}
+      {/* Factual Mission HUD Strip */}
       <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-3">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
-            <Flame className="h-4 w-4 shrink-0 text-[#F59E0B]" aria-hidden="true" />
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
             <div className="min-w-0">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                XP
+                {isHi ? 'चेकपॉइंट्स' : 'Checkpoints'}
               </div>
               <div className="font-mono text-xs font-bold tabular-nums text-[var(--text-primary)]">
-                {xpEarned} XP
+                {isHi ? `सत्यापित: ${deducedCount}/5` : `Verified: ${deducedCount}/5`}
               </div>
             </div>
           </div>
@@ -418,23 +422,13 @@ export function ArrayTraceBoard({
           </div>
 
           <div className="flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
-            <Trophy className="h-4 w-4 shrink-0 text-[#10B981]" aria-hidden="true" />
+            <Compass className="h-4 w-4 shrink-0 text-[#6366F1]" aria-hidden="true" />
             <div className="min-w-0">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                {isHi ? 'उपाधि' : 'Rank'}
+                {isHi ? 'स्थिति' : 'Status'}
               </div>
               <div className="truncate text-[11px] font-bold text-[var(--text-primary)]">
-                {rankBadge.level === 3
-                  ? isHi
-                    ? 'लॉगरिदमिक विजेता'
-                    : 'Logarithmic Master'
-                  : rankBadge.level === 2
-                    ? isHi
-                      ? 'मध्य विभाजक'
-                      : 'Half-Range Slicer'
-                    : isHi
-                      ? 'अन्वेषक'
-                      : 'Explorer'}
+                {isHi ? `चरण: ${stageText}` : `Stage: ${stageText}`}
               </div>
             </div>
           </div>
@@ -693,12 +687,12 @@ export function ArrayTraceBoard({
             })}
           </div>
 
-          {/* Quick Half-Cut Action Buttons */}
+          {/* Quick Half-Cut Action Buttons (active once learner pins mid) */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
               onClick={handleHalfCutLeft}
-              disabled={arenaLow >= arenaHigh}
+              disabled={pinnedIndices.mid === null || (pinnedIndices.low ?? arenaLow) >= (pinnedIndices.high ?? arenaHigh)}
               className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[var(--ptr-high)]/50 bg-[var(--ptr-high-bg)] px-3 py-1.5 font-mono text-[11px] font-bold text-[var(--ptr-high-text)] hover:border-[var(--ptr-high)] disabled:opacity-45"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -710,7 +704,7 @@ export function ArrayTraceBoard({
             <button
               type="button"
               onClick={handleHalfCutRight}
-              disabled={arenaLow >= arenaHigh}
+              disabled={pinnedIndices.mid === null || (pinnedIndices.low ?? arenaLow) >= (pinnedIndices.high ?? arenaHigh)}
               className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[var(--ptr-low)]/50 bg-[var(--ptr-low-bg)] px-3 py-1.5 font-mono text-[11px] font-bold text-[var(--ptr-low-text)] hover:border-[var(--ptr-low)] disabled:opacity-45"
             >
               <span className="truncate">

@@ -12,7 +12,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { UI_COPY } from '../data/conceptCard';
 import type { Language, RunState } from '../types/tutor';
 import type { WorkspaceTab } from './ProblemBanner';
@@ -38,6 +38,17 @@ export function AppSidebar({
   const isHi = language === 'hi';
   const [flowOpen, setFlowOpen] = useState(false);
   const [studentIdx, setStudentIdx] = useState<0 | 1>(0);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onCloseMobile();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen, onCloseMobile]);
 
   const students = [
     { name: 'Aarav Kulkarni', initials: 'AK', track: isHi ? 'प्रथम वर्ष सी.एस.ई.' : '1st-Yr CSE' },
@@ -306,16 +317,18 @@ export function AppSidebar({
 
       {/* Mobile Collapsible Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div
+          className="fixed inset-0 z-50 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation"
+        >
           <div
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside
-            aria-label="Mobile Navigation"
-            className="relative z-10 flex h-full w-64 max-w-[82vw] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl"
-          >
+          <aside className="relative z-10 flex h-full w-64 max-w-[82vw] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl">
             {navContent}
           </aside>
         </div>

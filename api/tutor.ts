@@ -4,9 +4,9 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 
 const MODEL_CHAIN = [
-  'gemini-3.1-flash-lite',
-  'gemini-4-hydrogen',
   'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.7-flash',
 ] as const;
 
 const DEADLINE_WINDOW_MS = 21000;
@@ -244,7 +244,15 @@ export async function handleTutorRequest(req: Request, res: Response): Promise<v
     return;
   }
 
-  const parsed = parsedResult.data;
+  const rawParsed = parsedResult.data;
+  const cleanLearnerMessage = rawParsed.learnerMessage.replace(
+    /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,
+    '',
+  );
+  const parsed = {
+    ...rawParsed,
+    learnerMessage: cleanLearnerMessage,
+  };
   const startedAt = Date.now();
   const deadlineMs = startedAt + DEADLINE_WINDOW_MS;
 
@@ -386,7 +394,7 @@ export async function handleTutorRequest(req: Request, res: Response): Promise<v
           },
         };
 
-        if (model === 'gemini-3.1-flash-lite') {
+        if (model === 'gemini-3.5-flash-lite') {
           config.thinkingConfig = { thinkingLevel: ThinkingLevel.MINIMAL };
         }
 
