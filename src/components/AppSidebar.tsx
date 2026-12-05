@@ -53,8 +53,6 @@ export function AppSidebar({
     runState.verifiedSteps.hasInspectedCount3,
   ].filter(Boolean).length;
 
-  const profileScore = Math.max(30, deducedCount * 20);
-
   const handleSelectTab = (tab: WorkspaceTab) => {
     onTabChange(tab);
     onCloseMobile();
@@ -118,9 +116,7 @@ export function AppSidebar({
               }`}
             >
               <GraduationCap className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">
-                {isHi ? copy.tabTutor : 'Practice Tutor'}
-              </span>
+              <span className="truncate">{copy.tabTutor}</span>
             </button>
 
             <button
@@ -282,7 +278,7 @@ export function AppSidebar({
               {student.name}
             </div>
             <div className="truncate font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
-              {isHi ? `अंक ${profileScore}/100 · 1 दिन` : `Score ${profileScore}/100 · 1d streak`}
+              {isHi ? `सत्यापित चरण: ${deducedCount}/5` : `Checkpoints: ${deducedCount}/5`}
             </div>
           </div>
         </button>

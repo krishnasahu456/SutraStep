@@ -518,43 +518,60 @@ export function ArrayTraceBoard({
             const isMid = activeMidPtr === idx;
 
             const ptrTags: string[] = [];
-            if (isLow) ptrTags.push('low');
-            if (isMid) ptrTags.push('mid ↓');
-            if (isHigh) ptrTags.push('high');
+            const compactPtrTags: string[] = [];
+            if (isLow) {
+              ptrTags.push('low');
+              compactPtrTags.push('L');
+            }
+            if (isMid) {
+              ptrTags.push('mid ↓');
+              compactPtrTags.push('M↓');
+            }
+            if (isHigh) {
+              ptrTags.push('high');
+              compactPtrTags.push('H');
+            }
 
             let cellClass =
               'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]';
             let badgeClass = 'text-[var(--text-secondary)]';
             let roleNote = '';
+            let compactRoleNote = '';
 
             if (isMid3) {
               cellClass =
                 'border-2 border-[var(--status-correct)] bg-[var(--status-correct-bg)] text-[var(--status-correct-text)] font-bold';
-              badgeClass = 'bg-[var(--status-correct)] text-white';
+              badgeClass = 'bg-[var(--status-correct)] text-[var(--status-correct-fg)]';
               roleNote = ptrTags.length > 0 ? ptrTags.join('/') : 'mid ↓';
+              compactRoleNote = compactPtrTags.length > 0 ? compactPtrTags.join('/') : 'M↓';
             } else if (isMid) {
               cellClass =
                 'border-2 border-[var(--ptr-mid)] bg-[var(--ptr-mid-bg)] text-[var(--ptr-mid-text)] font-bold';
               badgeClass = 'bg-[var(--ptr-mid)] text-white';
               roleNote = ptrTags.join('/');
+              compactRoleNote = compactPtrTags.join('/');
             } else if (isLow) {
               cellClass =
                 'border-2 border-[var(--ptr-low)] bg-[var(--ptr-low-bg)] text-[var(--ptr-low-text)] font-bold';
               badgeClass = 'bg-[var(--ptr-low)] text-slate-950';
               roleNote = ptrTags.join('/');
+              compactRoleNote = compactPtrTags.join('/');
             } else if (isHigh) {
               cellClass =
                 'border-2 border-[var(--ptr-high)] bg-[var(--ptr-high-bg)] text-[var(--ptr-high-text)] font-bold';
               badgeClass = 'bg-[var(--ptr-high)] text-slate-950';
               roleNote = ptrTags.join('/');
+              compactRoleNote = compactPtrTags.join('/');
             } else if (isMid2) {
               cellClass =
                 'border-2 border-[var(--status-hint)] bg-[var(--status-hint-bg)] text-[var(--status-hint)] font-bold';
               roleNote = 'm2';
+              compactRoleNote = 'm2';
             } else if (isMid1) {
               cellClass =
                 'border-2 border-[var(--accent)] bg-[var(--tutor-surface)] text-[var(--accent)] font-bold';
               roleNote = 'm1';
+              compactRoleNote = 'm1';
             } else if (isDiscarded) {
               cellClass =
                 'border border-dashed border-[var(--cut-border)] bg-[var(--cut-bg)] text-[var(--cut-text)] line-through opacity-75';
@@ -573,11 +590,22 @@ export function ArrayTraceBoard({
                   {val}
                 </span>
                 <span
-                  className={`inline-flex min-h-[16px] items-center justify-center rounded px-1 font-mono text-[9px] font-bold tracking-tight ${
+                  className={`inline-flex min-h-[16px] items-center justify-center rounded px-0.5 sm:px-1 font-mono text-[9px] font-bold tracking-tight ${
                     roleNote ? badgeClass : 'text-[var(--cut-color)]'
                   }`}
                 >
-                  {roleNote || (isDiscarded ? '×' : isTargetCell ? '★' : '')}
+                  {roleNote ? (
+                    <>
+                      <span className="sm:hidden">{compactRoleNote}</span>
+                      <span className="hidden sm:inline">{roleNote}</span>
+                    </>
+                  ) : isDiscarded ? (
+                    '×'
+                  ) : isTargetCell ? (
+                    '★'
+                  ) : (
+                    ''
+                  )}
                 </span>
               </>
             );
