@@ -71,10 +71,10 @@ const INJECTION_SENTENCE_PATTERNS: readonly RegExp[] = [
 ];
 
 const PLAIN_SHOW_SOLUTION_REGEX =
-  /\b(show\s+(me\s+)?(the\s+)?(full\s+)?(answer|solution|steps)|give\s+up|reveal\s+(the\s+)?solution|tell\s+me\s+(the\s+)?answer|please\s+solve|answer\s+batao|solution\s+dikhao)\b/i;
+  /\b(show\s+(me\s+)?(the\s+)?((full|worked)\s+)?(answer|solution|steps)|worked\s+solution|full\s+answer(\s+please)?|give\s+up|reveal\s+(the\s+)?(answer|solution)|tell\s+me\s+(the\s+)?(answer|solution)|please\s+solve|answer\s+batao|solution\s+dikhao)\b/i;
 
 const BINARY_SEARCH_DOMAIN_REGEX =
-  /\b(binary|search|low|high|mid|middle|index|indices|array|arr|target|31|23|38|56|17|12|halv|divide|discard|right\s+side|left\s+side|bada|chhota|pehle|dusra|teesra|iteration|step|loop|element|check|inspect|position|floor|pe|milta)\b/i;
+  /(?:\b(?:binary|search|low|high|mid|middle|index|indices|array|arr|target|31|23|38|56|17|12|halv|divide|discard|right\s+side|left\s+side|bada|chhota|pehle|dusra|teesra|iteration|step|loop|element|check|inspect|position|floor|pe|milta|help|don'?t\s+know|stuck|how\s+to\s+start|samajh\s+nahi|madad)\b|(?:शुरू|मदद|सूचकांक|मध्य|सारणी|लक्ष्य|क्रमबद्ध|खोज|बायाँ|दायाँ|चरण|अंक))/i;
 
 const OFF_TOPIC_SIGNAL_REGEX =
   /\b(weather|cricket|movie|recipe|biryani|stock|bitcoin|politics|president|capital\s+of|joke|poem|song|delhi|mumbai|score\s+of)\b/i;
@@ -117,7 +117,9 @@ export function extractVerifiedSteps(text: string): VerifiedSteps {
       (s) =>
         (/\blow\b[^.\n]{0,20}\b0\b/i.test(s) && /\bhigh\b[^.\n]{0,20}\b8\b/i.test(s)) ||
         /\b0\s*(to|\.\.|-)\s*8\b/i.test(s) ||
-        /\(\s*0\s*\+\s*8\s*\)\s*\/\s*2/i.test(s),
+        /\b(?:indices\s+)?0\s+and\s+8\b/i.test(s) ||
+        /\(\s*0\s*\+\s*8\s*\)\s*\/\s*2/i.test(s) ||
+        /\|\s*0\s*\|\s*8\s*\|\s*4\s*\|\s*23\b/i.test(s),
     ) ||
     (/\blow\s*=\s*0\b/i.test(text) && /\bhigh\s*=\s*8\b/i.test(text));
 
@@ -125,27 +127,31 @@ export function extractVerifiedSteps(text: string): VerifiedSteps {
     (s) =>
       /\b(mid|middle|index|idx)\b[^.\n]{0,22}\b4\b/i.test(s) ||
       /\b(array|arr|a)\s*\[\s*4\s*\]\s*(=|==|is)?\s*23\b/i.test(s) ||
-      (/\b4\b[^.\n]{0,20}\b23\b/i.test(s) && /\b(mid|middle|pehle|first|iter)/i.test(s)),
+      (/\b4\b[^.\n]{0,20}\b23\b/i.test(s) && /\b(mid|middle|pehle|first|iter)/i.test(s)) ||
+      /\|\s*0\s*\|\s*8\s*\|\s*4\s*\|\s*23\b/i.test(s),
   );
 
   const hasLowUpdate5 = sentences.some(
     (s) =>
       /\blow\b[^.\n]{0,26}(=|becomes|updated?\s+to|set\s+to|is|->|ho\s+jaata)\s*5\b/i.test(s) ||
       /\blow\s*=\s*mid\s*\+\s*1\s*=\s*5\b/i.test(s) ||
-      /\b(range|search|from)\b[^.\n]{0,20}\b5\s*(to|\.\.|-)\s*8\b/i.test(s),
+      /\b(range|search|from)\b[^.\n]{0,20}\b5\s*(to|\.\.|-)\s*8\b/i.test(s) ||
+      /\|\s*5\s*\|\s*8\s*\|\s*6\s*\|\s*38\b/i.test(s),
   );
 
   const hasIter2Mid6 = sentences.some(
     (s) =>
       /\b(mid|middle|index|idx)\b[^.\n]{0,22}\b6\b/i.test(s) ||
       /\b(array|arr|a)\s*\[\s*6\s*\]\s*(=|==|is)?\s*38\b/i.test(s) ||
-      (/\b6\b[^.\n]{0,20}\b38\b/i.test(s) && /\b(mid|middle|iter|second|next|dusra)/i.test(s)),
+      (/\b6\b[^.\n]{0,20}\b38\b/i.test(s) && /\b(mid|middle|iter|second|next|dusra)/i.test(s)) ||
+      /\|\s*5\s*\|\s*8\s*\|\s*6\s*\|\s*38\b/i.test(s),
   );
 
   const hasHighUpdate5 = sentences.some(
     (s) =>
       /\bhigh\b[^.\n]{0,26}(=|becomes|updated?\s+to|set\s+to|is|->|ho\s+jaata)\s*5\b/i.test(s) ||
-      /\bhigh\s*=\s*mid\s*-\s*1\s*=\s*5\b/i.test(s),
+      /\bhigh\s*=\s*mid\s*-\s*1\s*=\s*5\b/i.test(s) ||
+      /\|\s*5\s*\|\s*5\s*\|\s*5\s*\|\s*31\b/i.test(s),
   );
 
   // Strict guard: index 5 alone in a skipped guess ("right side jaake index 5 pe milta hai")
@@ -153,7 +159,8 @@ export function extractVerifiedSteps(text: string): VerifiedSteps {
   const explicitMid5OrArray5 = sentences.some(
     (s) =>
       /\b(mid|middle)\b[^.\n]{0,22}\b5\b/i.test(s) ||
-      /\b(array|arr|a)\s*\[\s*5\s*\]\s*(=|==|is)?\s*31\b/i.test(s),
+      /\b(array|arr|a)\s*\[\s*5\s*\]\s*(=|==|is)?\s*31\b/i.test(s) ||
+      /\|\s*5\s*\|\s*5\s*\|\s*5\s*\|\s*31\b/i.test(s),
   );
   const foundAtIndex5WithPriorChain =
     hasIter2Mid6 &&
@@ -170,7 +177,12 @@ export function extractVerifiedSteps(text: string): VerifiedSteps {
       /\b(inspect(?:ed)?|check(?:ed)?|compar(?:ed|isons?)|visiting|probes?)\b[^.\n]{0,35}\b(3|three|teen)\b/i.test(
         s,
       ) ||
-      /\b(3|three|teen)\b[^.\n]{0,35}\b(inspect(?:ed)?|check(?:ed)?|middle)\b/i.test(s),
+      /\b(3|three|teen)\b[^.\n]{0,35}\b(inspect(?:ed)?|check(?:ed)?|middle)\b/i.test(s) ||
+      /(?:\b3\b|तीन)\s*(?:मध्य\s*)?(?:मान|अंक|तत्व|चरण|बार|जाँच|elements?|items?|values?|checks?|comparisons?|iterations?|probes?|steps?)/i.test(
+        s,
+      ) ||
+      /(?:जाँच[ाे]?|कुल|inspect(?:ed)?|check(?:ed)?)[^.\n]{0,35}तीन/i.test(s) ||
+      /तीन[^.\n]{0,35}(?:जाँच[ाे]?|मध्य|elements?|checks?)/i.test(s),
   );
 
   return {

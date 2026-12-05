@@ -11,7 +11,7 @@ async function startServer(): Promise<void> {
       ? Number(process.env.PORT)
       : 3000;
 
-  app.use(express.json({ limit: '4mb' }));
+  app.use(express.json({ limit: '64kb' }));
 
   app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
     if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.parse.failed') {

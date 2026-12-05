@@ -131,8 +131,8 @@ export function computeUnderstandingLabel(params: {
   turnsUsed: number;
   hintsUsed: number;
 }): UnderstandingLabel {
-  const { solvedCorrectly, turnsUsed, hintsUsed } = params;
-  if (solvedCorrectly && turnsUsed === 1 && hintsUsed === 0) {
+  const { solvedCorrectly, hintsUsed } = params;
+  if (solvedCorrectly && hintsUsed === 0) {
     return 'Demonstrated Understanding';
   }
   if (solvedCorrectly) {
@@ -152,7 +152,8 @@ export function buildEvidenceSummary(params: {
 
   if (language === 'hi') {
     if (label === 'Demonstrated Understanding') {
-      return `पहले ही प्रयास में आपने low = 0, high = 8 से शुरुआत कर तीनों मध्य सूचकांक (4 -> 6 -> 5), सीमा अपडेट (low = 5, high = 5), अंतिम सूचकांक 5 और 3 जाँचे गए मध्य मान बिना किसी संकेत के सही समझाए।`;
+      const turnPhrase = turnsUsed === 1 ? 'पहले ही प्रयास में' : `प्रयास ${turnsUsed} तक`;
+      return `${turnPhrase} बिना किसी संकेत (0 संकेत) के आपने low = 0, high = 8 से शुरुआत कर तीनों मध्य सूचकांक (4 -> 6 -> 5), सीमा अपडेट (low = 5, high = 5), अंतिम सूचकांक 5 और 3 जाँचे गए मध्य मान सही समझाए।`;
     }
     if (label === 'Developing') {
       return `${turnsUsed} प्रयासों और ${hintsUsed} संकेत के मार्गदर्शन के बाद आपने तीनों चरण (mid 4 -> 6 -> 5) और सीमा अपडेट सही पूरे किए।`;
@@ -169,7 +170,7 @@ export function buildEvidenceSummary(params: {
   }
 
   if (label === 'Demonstrated Understanding') {
-    return `On Turn 1 with 0 hints, you traced low = 0, high = 8, all three midpoints (4 -> 6 -> 5), both boundary updates (low = 5, high = 5), final index 5, and 3 middle elements inspected.`;
+    return `On Turn ${turnsUsed} with 0 hints, you traced low = 0, high = 8, all three midpoints (4 -> 6 -> 5), both boundary updates (low = 5, high = 5), final index 5, and 3 middle elements inspected.`;
   }
   if (label === 'Developing') {
     return `Across ${turnsUsed} turns using ${hintsUsed} Socratic hint(s), you corrected your reasoning to trace mid = 4 -> 6 -> 5, update low = 5 and high = 5, and locate 31 at index 5.`;
@@ -438,9 +439,30 @@ export function applyTutorResponseToRunState(params: {
     });
   }
 
-  // Never permit SUMMARY_CORRECT unless the trace is actually verified complete locally
-  const mergedSteps = mergeVerifiedSteps(prev.verifiedSteps, guard.verifiedSteps);
-  if (enforcedAction === 'SUMMARY_CORRECT' && !isTraceComplete(mergedSteps)) {
+  // Merge Gemini verifiedSteps with prior & local guard checkpoints when safe
+  let mergedSteps = mergeVerifiedSteps(prev.verifiedSteps, guard.verifiedSteps);
+  if (
+    source === 'live_gemini' &&
+    guard.classification !== 'INJECTION' &&
+    guard.detectedMisconception !== 'LINEAR_SCAN' &&
+    rawResponse.verifiedSteps
+  ) {
+    mergedSteps = mergeVerifiedSteps(mergedSteps, rawResponse.verifiedSteps);
+  }
+
+  const trustGeminiCorrect =
+    source === 'live_gemini' &&
+    rawResponse.actionTaken === 'SUMMARY_CORRECT' &&
+    rawResponse.verdict === 'CORRECT' &&
+    guard.detectedMisconception === 'NONE' &&
+    guard.classification !== 'INJECTION';
+
+  // Never permit SUMMARY_CORRECT unless verified complete locally or explicitly confirmed by Gemini without local misconception/injection
+  if (
+    enforcedAction === 'SUMMARY_CORRECT' &&
+    !isTraceComplete(mergedSteps) &&
+    !trustGeminiCorrect
+  ) {
     enforcedAction =
       nextTurnNumber >= MAX_TURNS
         ? 'REVEAL_SOLUTION'
@@ -555,6 +577,8 @@ export function applyTutorResponseToRunState(params: {
     redactionsCount: guard.totalRedactions,
   };
 
+  const isDeterministicLocal = source === 'deterministic_local';
+
   return {
     ...prev,
     turns: nextTurnNumber,
@@ -564,10 +588,16 @@ export function applyTutorResponseToRunState(params: {
     verifiedSteps: mergedSteps,
     messages: [...prev.messages, turnEntry],
     summary: nextSummary,
-    lastSource: source,
-    lastModelUsed: rawResponse.modelUsed || null,
-    lastLatencyMs: Number.isFinite(rawResponse.latencyMs) ? rawResponse.latencyMs : null,
-    lastErrorDetails: errorDetails,
+    lastSource: isDeterministicLocal ? prev.lastSource : source,
+    lastModelUsed: isDeterministicLocal
+      ? prev.lastModelUsed
+      : rawResponse.modelUsed || null,
+    lastLatencyMs: isDeterministicLocal
+      ? prev.lastLatencyMs
+      : Number.isFinite(rawResponse.latencyMs)
+        ? rawResponse.latencyMs
+        : null,
+    lastErrorDetails: isDeterministicLocal ? prev.lastErrorDetails : errorDetails,
     lastMisconception: turnEntry.detectedMisconception,
     lastRedactionSummary: guard.redactions,
   };

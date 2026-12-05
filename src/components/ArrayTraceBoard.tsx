@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
 import {
   PRACTICE_ARRAY,
@@ -29,25 +29,45 @@ export function ArrayTraceBoard({
   const showFullBoard = isRevealed || isCompletedCorrect;
 
   // Determine which iteration midpoints are allowed to show without leaking spoilers
-  const showIter1 = showFullBoard ? (isRevealed ? replayStep >= 1 : true) : verifiedSteps.hasIter1Mid4;
-  const showIter2 = showFullBoard ? (isRevealed ? replayStep >= 2 : true) : verifiedSteps.hasIter2Mid6;
-  const showIter3 = showFullBoard ? (isRevealed ? replayStep >= 3 : true) : verifiedSteps.hasIter3Mid5;
+  const showIter1 = showFullBoard ? replayStep >= 1 : verifiedSteps.hasIter1Mid4;
+  const showIter2 = showFullBoard ? replayStep >= 2 : verifiedSteps.hasIter2Mid6;
+  const showIter3 = showFullBoard ? replayStep >= 3 : verifiedSteps.hasIter3Mid5;
 
-  const leftDiscarded = showFullBoard
-    ? isRevealed
-      ? replayStep >= 1
-      : true
-    : verifiedSteps.hasLowUpdate5;
-  const rightDiscarded = showFullBoard
-    ? isRevealed
-      ? replayStep >= 2
-      : true
-    : verifiedSteps.hasHighUpdate5;
+  const leftDiscarded = showFullBoard ? replayStep >= 1 : verifiedSteps.hasLowUpdate5;
+  const rightDiscarded = showFullBoard ? replayStep >= 2 : verifiedSteps.hasHighUpdate5;
 
-  // SVG coordinate helper: padLeft = 64 for left axis labels ("Iter 1", "Iter 2", "Iter 3")
-  const svgWidth = 560;
-  const padLeft = 64;
-  const padRight = 20;
+  const discoveryCheckpoints = [
+    {
+      id: 'bounds',
+      label: copy.checkpointBoundsLabel,
+      done: verifiedSteps.hasInitBounds,
+    },
+    {
+      id: 'iter1',
+      label: copy.checkpointIter1Label,
+      done: verifiedSteps.hasIter1Mid4 && verifiedSteps.hasLowUpdate5,
+    },
+    {
+      id: 'iter2',
+      label: copy.checkpointIter2Label,
+      done: verifiedSteps.hasIter2Mid6 && verifiedSteps.hasHighUpdate5,
+    },
+    {
+      id: 'iter3',
+      label: copy.checkpointIter3Label,
+      done: verifiedSteps.hasIter3Mid5,
+    },
+    {
+      id: 'count',
+      label: copy.checkpointCountLabel,
+      done: verifiedSteps.hasInspectedCount3,
+    },
+  ];
+
+  // SVG coordinate helper: compact 380px width for crisp mobile readability, padLeft = 50 for axis labels
+  const svgWidth = 380;
+  const padLeft = 50;
+  const padRight = 14;
   const usableWidth = svgWidth - padLeft - padRight;
   const colWidth = usableWidth / PRACTICE_ARRAY.length;
   const xCenter = (index: number) => padLeft + colWidth * index + colWidth / 2;
@@ -79,13 +99,13 @@ export function ArrayTraceBoard({
         <span className="font-mono tabular-nums text-[var(--text-primary)]">
           [{PRACTICE_ARRAY.join(', ')}]
         </span>
-        <span className="font-mono text-[var(--text-secondary)]">0..8</span>
+        <span className="font-mono text-[var(--text-secondary)]">{copy.indicesRangeLabel}</span>
       </div>
 
       {/* SVG Pointer Track */}
       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-2">
         <svg
-          viewBox={`0 0 ${svgWidth} 138`}
+          viewBox={`0 0 ${svgWidth} 144`}
           className="h-auto w-full"
           role="img"
           aria-labelledby="trace-svg-title trace-svg-desc"
@@ -102,7 +122,7 @@ export function ArrayTraceBoard({
               x1={xCenter(idx)}
               y1={12}
               x2={xCenter(idx)}
-              y2={126}
+              y2={122}
               stroke="var(--border-subtle)"
               strokeDasharray="3 3"
               strokeWidth={1}
@@ -114,10 +134,10 @@ export function ArrayTraceBoard({
             <text
               key={`idx-${idx}`}
               x={xCenter(idx)}
-              y={134}
+              y={136}
               textAnchor="middle"
               fill="var(--text-secondary)"
-              fontSize="11"
+              fontSize="12"
               fontFamily="JetBrains Mono, monospace"
             >
               [{idx}]
@@ -126,10 +146,10 @@ export function ArrayTraceBoard({
 
           {/* Row 1: Iter 1 (low=0, high=8, mid=4) */}
           <text
-            x={8}
+            x={6}
             y={30}
             fill="var(--text-primary)"
-            fontSize="11"
+            fontSize="12"
             fontWeight="600"
             fontFamily="JetBrains Mono, monospace"
           >
@@ -146,13 +166,13 @@ export function ArrayTraceBoard({
                 strokeWidth={2}
                 opacity={0.5}
               />
-              <circle cx={xCenter(4)} cy={26} r={9} fill="var(--accent)" />
+              <circle cx={xCenter(4)} cy={26} r={10} fill="var(--accent)" />
               <text
                 x={xCenter(4)}
                 y={30}
                 textAnchor="middle"
                 fill="var(--accent-fg)"
-                fontSize="10"
+                fontSize="11"
                 fontWeight="700"
                 fontFamily="JetBrains Mono, monospace"
               >
@@ -165,7 +185,7 @@ export function ArrayTraceBoard({
               y={30}
               textAnchor="middle"
               fill="var(--text-secondary)"
-              fontSize="11"
+              fontSize="12"
               fontFamily="DM Sans, sans-serif"
             >
               {copy.pendingTag}
@@ -174,10 +194,10 @@ export function ArrayTraceBoard({
 
           {/* Row 2: Iter 2 (low=5, high=8, mid=6) */}
           <text
-            x={8}
+            x={6}
             y={66}
             fill="var(--text-primary)"
-            fontSize="11"
+            fontSize="12"
             fontWeight="600"
             fontFamily="JetBrains Mono, monospace"
           >
@@ -194,13 +214,13 @@ export function ArrayTraceBoard({
                 strokeWidth={2}
                 opacity={0.7}
               />
-              <circle cx={xCenter(6)} cy={62} r={9} fill="var(--status-hint)" />
+              <circle cx={xCenter(6)} cy={62} r={10} fill="var(--status-hint)" />
               <text
                 x={xCenter(6)}
                 y={66}
                 textAnchor="middle"
-                fill="#FFFFFF"
-                fontSize="10"
+                fill="var(--status-hint-fg)"
+                fontSize="11"
                 fontWeight="700"
                 fontFamily="JetBrains Mono, monospace"
               >
@@ -213,7 +233,7 @@ export function ArrayTraceBoard({
               y={66}
               textAnchor="middle"
               fill="var(--text-secondary)"
-              fontSize="11"
+              fontSize="12"
               fontFamily="DM Sans, sans-serif"
             >
               —
@@ -222,10 +242,10 @@ export function ArrayTraceBoard({
 
           {/* Row 3: Iter 3 (low=5, high=5, mid=5) */}
           <text
-            x={8}
+            x={6}
             y={102}
             fill="var(--text-primary)"
-            fontSize="11"
+            fontSize="12"
             fontWeight="600"
             fontFamily="JetBrains Mono, monospace"
           >
@@ -233,13 +253,13 @@ export function ArrayTraceBoard({
           </text>
           {showIter3 ? (
             <g>
-              <circle cx={xCenter(5)} cy={98} r={10} fill="var(--status-correct)" />
+              <circle cx={xCenter(5)} cy={98} r={10.5} fill="var(--status-correct)" />
               <text
                 x={xCenter(5)}
                 y={102}
                 textAnchor="middle"
-                fill="#FFFFFF"
-                fontSize="10"
+                fill="var(--status-correct-fg)"
+                fontSize="11"
                 fontWeight="700"
                 fontFamily="JetBrains Mono, monospace"
               >
@@ -252,7 +272,7 @@ export function ArrayTraceBoard({
               y={102}
               textAnchor="middle"
               fill="var(--text-secondary)"
-              fontSize="11"
+              fontSize="12"
               fontFamily="DM Sans, sans-serif"
             >
               —
@@ -262,7 +282,7 @@ export function ArrayTraceBoard({
       </div>
 
       {/* 9-Cell Interactive Array Grid */}
-      <div className="grid grid-cols-9 gap-1 sm:gap-1.5" role="list" aria-label="Binary Search Array">
+      <div className="grid grid-cols-9 gap-0.5 sm:gap-1.5" role="list" aria-label="Binary Search Array">
         {PRACTICE_ARRAY.map((val, idx) => {
           const isMid1 = showIter1 && idx === 4;
           const isMid2 = showIter2 && idx === 6;
@@ -288,7 +308,7 @@ export function ArrayTraceBoard({
             roleNote = 'm1';
           } else if (isDiscarded) {
             cellClass =
-              'border-[var(--border-subtle)] bg-[var(--bg-muted)] text-[var(--text-secondary)] opacity-55';
+              'border-[var(--border-subtle)] bg-[var(--bg-muted)] text-[var(--text-secondary)] line-through';
           }
 
           return (
@@ -296,7 +316,7 @@ export function ArrayTraceBoard({
               key={val}
               role="listitem"
               aria-label={`Index ${idx}, value ${val}${roleNote ? `, verified ${roleNote}` : ''}`}
-              className={`flex flex-col items-center justify-between rounded-lg border px-1 py-2 text-center transition-colors ${cellClass}`}
+              className={`flex flex-col items-center justify-between rounded-lg border px-0.5 py-2 text-center transition-colors sm:px-1 ${cellClass}`}
             >
               <span className="font-mono text-[10px] tabular-nums text-[var(--text-secondary)]">
                 {idx}
@@ -316,17 +336,17 @@ export function ArrayTraceBoard({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
         <span>
           <strong className="font-mono text-[var(--accent)]">m1</strong> ={' '}
-          {showIter1 ? 'mid 4 (23)' : 'Iter 1 mid'}
+          {showIter1 ? 'mid 4 (23)' : copy.iter1MidLabel}
         </span>
         <span aria-hidden="true">·</span>
         <span>
           <strong className="font-mono text-[var(--status-hint)]">m2</strong> ={' '}
-          {showIter2 ? 'mid 6 (38)' : 'Iter 2 mid'}
+          {showIter2 ? 'mid 6 (38)' : copy.iter2MidLabel}
         </span>
         <span aria-hidden="true">·</span>
         <span>
           <strong className="font-mono text-[var(--status-correct)]">m3</strong> ={' '}
-          {showIter3 ? 'mid 5 (31)' : 'Iter 3 mid'}
+          {showIter3 ? 'mid 5 (31)' : copy.iter3MidLabel}
         </span>
         <span aria-hidden="true">·</span>
         <span>
@@ -334,12 +354,34 @@ export function ArrayTraceBoard({
         </span>
       </div>
 
+      {/* Spoiler-Free 5-Checkpoint Discovery Strip */}
+      <div
+        role="list"
+        aria-label={copy.checkpointsAriaLabel}
+        className="flex flex-wrap items-center gap-1.5"
+      >
+        {discoveryCheckpoints.map((cp) => (
+          <div
+            key={cp.id}
+            role="listitem"
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+              cp.done
+                ? 'border-[var(--status-correct)] bg-[var(--status-correct-bg)] text-[var(--status-correct)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-muted)] text-[var(--text-secondary)]'
+            }`}
+          >
+            {cp.done && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />}
+            <span>{cp.label}</span>
+          </div>
+        ))}
+      </div>
+
       {status === 'active' && (
         <p className="text-xs text-[var(--text-secondary)]">{copy.spoilerNote}</p>
       )}
 
-      {/* Post-Reveal Interactive Stepper & Reference Table */}
-      {isRevealed && (
+      {/* Completed-Run Interactive Stepper, Reference Table & Efficiency Comparison */}
+      {showFullBoard && (
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -374,10 +416,10 @@ export function ArrayTraceBoard({
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[var(--border-subtle)] text-[var(--text-secondary)]">
-                  <th className="py-1.5 pr-2 font-semibold">Iter</th>
-                  <th className="py-1.5 pr-2 font-mono font-semibold">low..high</th>
-                  <th className="py-1.5 pr-2 font-mono font-semibold">mid</th>
-                  <th className="py-1.5 font-semibold">Update</th>
+                  <th className="py-1.5 pr-2 font-semibold">{copy.tableHeaderIter}</th>
+                  <th className="py-1.5 pr-2 font-mono font-semibold">{copy.tableHeaderRange}</th>
+                  <th className="py-1.5 pr-2 font-mono font-semibold">{copy.tableHeaderMid}</th>
+                  <th className="py-1.5 font-semibold">{copy.tableHeaderUpdate}</th>
                 </tr>
               </thead>
               <tbody>
@@ -408,6 +450,23 @@ export function ArrayTraceBoard({
                 })}
               </tbody>
             </table>
+          </div>
+
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-3 py-2 text-xs">
+            <div className="font-semibold text-[var(--text-primary)]">
+              {copy.comparisonTitle}
+            </div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums">
+              <span className="font-semibold text-[var(--status-correct)]">
+                {copy.comparisonBinaryLabel}
+              </span>
+              <span aria-hidden="true" className="text-[var(--text-secondary)]">
+                ·
+              </span>
+              <span className="text-[var(--text-secondary)]">
+                {copy.comparisonLinearLabel}
+              </span>
+            </div>
           </div>
         </div>
       )}

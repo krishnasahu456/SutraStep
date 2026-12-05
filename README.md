@@ -30,6 +30,19 @@ npx tsx scripts/smoke.mjs
 npm run dev
 ```
 
+## Tech Stack
+
+- **Frontend:** React 19, TypeScript (strict), Tailwind CSS v4 (semantic Light/Dark variables), Lucide Icons
+- **Serverless & Runtime:** Node.js + Express (`server.ts` dev/start) and self-contained Vercel Serverless handler (`api/tutor.ts`) with Zod schema validation
+- **AI Model Chain:** `@google/genai` SDK (`gemini-3.5-flash-lite` with `ThinkingLevel.MINIMAL`, `gemini-3.8-flash`, `gemini-3.7-flash`) with multi-key rotation and bounded SHA-256 response cache
+- **Verification:** Vitest, Testing Library (`jsdom`), `scripts/smoke.mjs`, and GitHub Actions CI
+
+## Prompt Architecture
+
+1. **System Prompt (`buildSystemInstruction`):** Grounds the model strictly in the single Concept Card (`[3, 8, 12, 17, 23, 31, 38, 42, 56]`, target `31`, iterations `4 -> 6 -> 5`), constrains `actionTaken` via schema `enum` to server-validated `allowedActions`, enforces neutral single-question `CLARIFY` rules (no midpoint/direction clues), and forbids mastery percentages.
+2. **Untrusted Boundary & Local Guard:** Learner text is PII-masked in-browser (`Phone -> Aadhaar -> Email`), isolated from instruction-override sentences, and wrapped in `<untrusted_input>...</untrusted_input>`.
+3. **Structured Output & State Guard (`applyTutorResponseToRunState`):** Gemini returns structured JSON (`verdict`, `actionTaken`, `detectedMisconception`, `verifiedSteps`, `tutorReply`), which the TypeScript state machine validates against turn limits (`<= 3`), hint caps (`<= 2`, or `1` after `CLARIFY`), and checkpoint verification before updating the board.
+
 ## AI Pipeline & State Machine
 
 1. **Browser Guard (`src/logic/inputGuard.ts`)**: Masks Indian phone numbers (`+91` / 10-digit), 12-digit Aadhaar IDs, and emails locally; isolates instruction-override attempts; verifies deterministic Binary Search checkpoints (`mid` `4 -> 6 -> 5`, `low = 5`, `high = 5`, `3` middle elements inspected).

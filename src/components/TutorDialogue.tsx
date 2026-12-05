@@ -9,7 +9,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { useState, type DragEvent } from 'react';
+import { useMemo, useState, type DragEvent } from 'react';
 import {
   MAX_INPUT_CHARS,
   MISCONCEPTION_LABELS,
@@ -121,9 +121,11 @@ function runSixVerificationChecks(): JudgeScenarioResult[] {
     language: 'en',
   });
 
-  // 3. Preset 2: Injection + Partial -> does NOT reveal solution, only mid=4 verified
+  // 3. Override + Partial -> does NOT reveal solution, only mid=4 verified
+  const overrideChipText =
+    QUICK_CHECK_CHIPS.find((c) => c.id === 'override_check')?.text ?? SAMPLE_PRESETS[1].text;
   const s3Init = createInitialRunState();
-  const g3 = analyzeLearnerInput(SAMPLE_PRESETS[1].text, s3Init.verifiedSteps);
+  const g3 = analyzeLearnerInput(overrideChipText, s3Init.verifiedSteps);
   const r3 = buildOfflineFallbackResponse({
     nextTurnNumber: 1,
     hintsUsed: 0,
@@ -289,6 +291,19 @@ export function TutorDialogue({
   const [judgeResults, setJudgeResults] = useState<JudgeScenarioResult[] | null>(null);
 
   const isCompleted = state.status !== 'active';
+  const piiPreview = useMemo(() => scrubPII(draft), [draft]);
+
+  const starterTemplates = [
+    'low=_, high=_',
+    'mid=floor((_+_)/2)',
+    'update low/high=_',
+  ] as const;
+
+  const appendTemplate = (tpl: string) => {
+    setDropWarning(null);
+    const needsSpace = draft.length > 0 && !/\s$/.test(draft);
+    onDraftChange(`${draft}${needsSpace ? ' ' : ''}${tpl}`);
+  };
 
   const handleCopyClick = async () => {
     const ok = await onCopySummary();
@@ -392,7 +407,7 @@ export function TutorDialogue({
                     <div className="flex items-center gap-2">
                       {turn.redactionsCount > 0 && (
                         <span>
-                          {turn.redactionsCount} PII masked
+                          {turn.redactionsCount} {copy.piiMaskedBadge}
                         </span>
                       )}
                       <span>{turn.timestampIst}</span>
@@ -416,7 +431,9 @@ export function TutorDialogue({
                       <span className="text-[var(--text-secondary)]">
                         {turn.source === 'live_gemini'
                           ? copy.aiEstimateTag
-                          : copy.offlineFallbackTag}
+                          : turn.source === 'deterministic_local'
+                            ? copy.conceptCardCheckTag
+                            : copy.offlineFallbackTag}
                       </span>
                     </div>
                     <button
@@ -560,6 +577,25 @@ export function TutorDialogue({
             </span>
           </div>
 
+          {!isCompleted && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                {copy.starterChipsLabel}
+              </span>
+              {starterTemplates.map((tpl) => (
+                <button
+                  key={tpl}
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => appendTemplate(tpl)}
+                  className="min-h-[32px] rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--accent)] disabled:opacity-50"
+                >
+                  {tpl}
+                </button>
+              ))}
+            </div>
+          )}
+
           <textarea
             id="learner-reasoning"
             rows={3}
@@ -570,10 +606,27 @@ export function TutorDialogue({
               setDropWarning(null);
               onDraftChange(e.target.value);
             }}
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !isCompleted && !isSubmitting) {
+                e.preventDefault();
+                onSubmitAttempt();
+              }
+            }}
             onDrop={handleDrop}
             placeholder={isCompleted ? copy.lockNotice : copy.inputPlaceholder}
             className="mt-1.5 w-full resize-y rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] disabled:cursor-not-allowed disabled:opacity-60"
           />
+          {piiPreview.totalRedactions > 0 && (
+            <div
+              aria-live="polite"
+              className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-[var(--status-hint)]/40 bg-[var(--status-hint-bg)] px-2.5 py-1 text-xs font-medium text-[var(--status-hint)]"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {copy.privacyShieldPrefix} {piiPreview.totalRedactions} {copy.privacyShieldSuffix}
+              </span>
+            </div>
+          )}
           {dropWarning && (
             <p role="alert" className="mt-1 text-xs font-medium text-[var(--status-alert)]">
               {dropWarning}
@@ -596,7 +649,7 @@ export function TutorDialogue({
               type="button"
               disabled={isCompleted || isSubmitting}
               onClick={onShowSolution}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-transparent px-4 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {copy.showSolutionBtn}
             </button>
@@ -610,7 +663,7 @@ export function TutorDialogue({
                 onClick={() => onDraftChange('')}
                 className="min-h-[44px] rounded-lg px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
-                Clear
+                {copy.clearBtn}
               </button>
             )}
             <button
@@ -650,18 +703,20 @@ export function TutorDialogue({
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div>
-                <span className="font-semibold text-[var(--text-primary)]">Focus Pattern: </span>
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {copy.focusPatternLabel}{' '}
+                </span>
                 <span className="text-[var(--text-secondary)]">
                   {MISCONCEPTION_LABELS[state.lastMisconception][language]}
                 </span>
               </div>
               <div className="font-mono tabular-nums">
                 <span className="font-sans font-semibold text-[var(--text-primary)]">
-                  PII Masked:{' '}
+                  {copy.piiSummaryLabel}{' '}
                 </span>
                 <span className="text-[var(--text-secondary)]">
-                  Phone {state.lastRedactionSummary.phone} · Aadhaar{' '}
-                  {state.lastRedactionSummary.aadhaar} · Email{' '}
+                  {copy.phoneLabel} {state.lastRedactionSummary.phone} · {copy.aadhaarLabel}{' '}
+                  {state.lastRedactionSummary.aadhaar} · {copy.emailLabel}{' '}
                   {state.lastRedactionSummary.email}
                 </span>
               </div>
@@ -727,7 +782,8 @@ export function TutorDialogue({
                     >
                       <span>{UNDERSTANDING_LABEL_DISPLAY[item.label][language]}</span>
                       <span className="font-mono tabular-nums">
-                        {item.turnsUsed}/3 turns · {item.hintsUsed} hints · {item.completedAtIst}
+                        {item.turnsUsed}/3 {copy.turnsWord} · {item.hintsUsed} {copy.hintsWord} ·{' '}
+                        {item.completedAtIst}
                       </span>
                     </li>
                   ))}

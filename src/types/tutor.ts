@@ -35,7 +35,11 @@ export type UnderstandingLabel =
 
 export type RunStatus = 'active' | 'completed_correct' | 'completed_revealed';
 
-export type TelemetrySource = 'idle_preview' | 'live_gemini' | 'offline_fallback';
+export type TelemetrySource =
+  | 'idle_preview'
+  | 'live_gemini'
+  | 'offline_fallback'
+  | 'deterministic_local';
 
 export interface VerifiedSteps {
   hasInitBounds: boolean;

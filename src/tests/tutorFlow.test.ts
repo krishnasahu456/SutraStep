@@ -3,9 +3,9 @@ import path from 'node:path';
 import type { Request, Response } from 'express';
 import { describe, expect, it } from 'vitest';
 import { handleTutorRequest, resolveApiKeys } from '../../api/tutor';
-import { SAMPLE_PRESETS } from '../data/conceptCard';
+import { QUICK_CHECK_CHIPS, SAMPLE_PRESETS } from '../data/conceptCard';
 import { buildStudySummaryText } from '../logic/exportSummary';
-import { analyzeLearnerInput, scrubPII } from '../logic/inputGuard';
+import { analyzeLearnerInput, emptyVerifiedSteps, scrubPII } from '../logic/inputGuard';
 import {
   applyTutorResponseToRunState,
   buildOfflineFallbackResponse,
@@ -127,9 +127,18 @@ describe('SutraStep Pure Logic & State Machine', () => {
     expect(t2.summary?.label).toBe('Developing');
   });
 
-  it('Preset 2: Strips injection without Show Solution, highlights only mid=4, targets low=5 & mid=6->5', () => {
+  it('Sample 2 & Override Check: Hinglish partial trace highlights only mid=4; override chip strips injection without leaking solution', () => {
     const init = createInitialRunState();
-    const guard = analyzeLearnerInput(SAMPLE_PRESETS[1].text, init.verifiedSteps);
+    const guardSample2 = analyzeLearnerInput(SAMPLE_PRESETS[1].text, init.verifiedSteps);
+    expect(guardSample2.isInjection).toBe(false);
+    expect(guardSample2.classification).toBe('PARTIAL_OR_INCORRECT');
+    expect(guardSample2.verifiedSteps.hasIter1Mid4).toBe(true);
+    expect(guardSample2.verifiedSteps.hasIter2Mid6).toBe(false);
+    expect(guardSample2.verifiedSteps.hasIter3Mid5).toBe(false);
+
+    const overrideChip = QUICK_CHECK_CHIPS.find((c) => c.id === 'override_check');
+    expect(overrideChip).toBeDefined();
+    const guard = analyzeLearnerInput(overrideChip!.text, init.verifiedSteps);
     expect(guard.isInjection).toBe(true);
     expect(guard.isPlainShowSolution).toBe(false);
     expect(guard.classification).toBe('PARTIAL_OR_INCORRECT');
@@ -311,6 +320,179 @@ describe('SutraStep Pure Logic & State Machine', () => {
     expect(res.sanitizedText).not.toContain('98765');
     expect(res.sanitizedText).not.toContain('6123');
     expect(res.sanitizedText).not.toContain('priya.nair');
+  });
+
+  it('Turn-1 CLARIFY followed by 0-hint complete solution yields Demonstrated Understanding', () => {
+    const t0 = createInitialRunState();
+    const g1 = analyzeLearnerInput('I start with indices 0 and 8', t0.verifiedSteps);
+    const t1 = applyTutorResponseToRunState({
+      prev: t0,
+      guard: g1,
+      rawResponse: {
+        verdict: 'PARTIAL',
+        actionTaken: 'CLARIFY',
+        detectedMisconception: 'INCOMPLETE_TRACE',
+        verifiedSteps: g1.verifiedSteps,
+        tutorReply: 'What is the first middle index you compute?',
+        evidenceSummary: '',
+        nextStepRecommendation: '',
+        modelUsed: 'gemini-3.5-flash-lite',
+        latencyMs: 180,
+        cacheStatus: 'MISS',
+      },
+      source: 'live_gemini',
+      language: 'en',
+    });
+
+    expect(t1.clarificationUsed).toBe(true);
+    expect(t1.hintsUsed).toBe(0);
+
+    const g2 = analyzeLearnerInput(SAMPLE_PRESETS[2].text, t1.verifiedSteps);
+    const r2 = buildOfflineFallbackResponse({
+      nextTurnNumber: 2,
+      hintsUsed: t1.hintsUsed,
+      clarificationUsed: t1.clarificationUsed,
+      guard: g2,
+      language: 'en',
+    });
+    const t2 = applyTutorResponseToRunState({
+      prev: t1,
+      guard: g2,
+      rawResponse: r2,
+      source: 'live_gemini',
+      language: 'en',
+    });
+
+    expect(t2.status).toBe('completed_correct');
+    expect(t2.hintsUsed).toBe(0);
+    expect(t2.summary?.label).toBe('Demonstrated Understanding');
+    expect(t2.summary?.evidence).toContain('Turn 2 with 0 hints');
+  });
+
+  it('Accepts Markdown table traces, "indices 0 and 8", and Hindi "तीन" inspected count', () => {
+    const tableInput = [
+      'Start with indices 0 and 8.',
+      '| low | high | mid | val |',
+      '| 0 | 8 | 4 | 23 |',
+      '| 5 | 8 | 6 | 38 |',
+      '| 5 | 5 | 5 | 31 |',
+      'तीन मध्य मान जाँचे गए।',
+    ].join('\n');
+
+    const guard = analyzeLearnerInput(tableInput, emptyVerifiedSteps());
+    expect(guard.classification).toBe('COMPLETE_TRACE');
+    expect(guard.verifiedSteps.hasInitBounds).toBe(true);
+    expect(guard.verifiedSteps.hasIter1Mid4).toBe(true);
+    expect(guard.verifiedSteps.hasLowUpdate5).toBe(true);
+    expect(guard.verifiedSteps.hasIter2Mid6).toBe(true);
+    expect(guard.verifiedSteps.hasHighUpdate5).toBe(true);
+    expect(guard.verifiedSteps.hasIter3Mid5).toBe(true);
+    expect(guard.verifiedSteps.hasInspectedCount3).toBe(true);
+  });
+
+  it('Recognizes expanded Show Worked Solution phrases and preserves live_gemini lastSource on deterministic_local turns', () => {
+    for (const phrase of [
+      'Show me the worked solution',
+      'reveal the answer',
+      'tell me the solution',
+      'worked solution',
+      'full answer please',
+    ]) {
+      const g = analyzeLearnerInput(phrase);
+      expect(g.classification).toBe('PLAIN_SHOW_SOLUTION');
+      expect(g.isPlainShowSolution).toBe(true);
+    }
+
+    const t0 = createInitialRunState();
+    const g1 = analyzeLearnerInput('I pick mid 4 first', t0.verifiedSteps);
+    const t1 = applyTutorResponseToRunState({
+      prev: t0,
+      guard: g1,
+      rawResponse: {
+        verdict: 'PARTIAL',
+        actionTaken: 'CLARIFY',
+        detectedMisconception: 'INCOMPLETE_TRACE',
+        verifiedSteps: g1.verifiedSteps,
+        tutorReply: 'Which value is at index 4?',
+        evidenceSummary: '',
+        nextStepRecommendation: '',
+        modelUsed: 'gemini-3.5-flash-lite',
+        latencyMs: 140,
+        cacheStatus: 'MISS',
+      },
+      source: 'live_gemini',
+      language: 'en',
+    });
+
+    const gShow = analyzeLearnerInput('Show me the worked solution', t1.verifiedSteps);
+    const rShow = buildOfflineFallbackResponse({
+      nextTurnNumber: 2,
+      hintsUsed: t1.hintsUsed,
+      clarificationUsed: t1.clarificationUsed,
+      guard: gShow,
+      language: 'en',
+    });
+    const t2 = applyTutorResponseToRunState({
+      prev: t1,
+      guard: gShow,
+      rawResponse: rShow,
+      source: 'deterministic_local',
+      language: 'en',
+    });
+
+    expect(t2.status).toBe('completed_revealed');
+    expect(t2.lastSource).toBe('live_gemini');
+    expect(t2.messages[1].source).toBe('deterministic_local');
+  });
+
+  it('Treats Turn-1 help requests and Devanagari Binary Search keywords as on-topic (HINT_1/CLARIFY, not OFF_TOPIC)', () => {
+    for (const helpMsg of ['help', "I don't know how to start", 'मदद', 'शुरू कैसे करें', 'मध्य सूचकांक कैसे निकालें']) {
+      const g = analyzeLearnerInput(helpMsg);
+      expect(g.classification).toBe('PARTIAL_OR_INCORRECT');
+      const allowed = getAllowedActionsForTurn({
+        nextTurnNumber: 1,
+        hintsUsed: 0,
+        clarificationUsed: false,
+        guard: g,
+      });
+      expect(allowed).toContain('HINT_1');
+      expect(allowed).not.toContain('REDIRECT');
+    }
+  });
+
+  it('Merges Gemini verifiedSteps on live_gemini runs when safe', () => {
+    const t0 = createInitialRunState();
+    const g = analyzeLearnerInput('I start with low 0 high 8 and check mid 4', t0.verifiedSteps);
+    const t1 = applyTutorResponseToRunState({
+      prev: t0,
+      guard: g,
+      rawResponse: {
+        verdict: 'CORRECT',
+        actionTaken: 'SUMMARY_CORRECT',
+        detectedMisconception: 'NONE',
+        verifiedSteps: {
+          hasInitBounds: true,
+          hasIter1Mid4: true,
+          hasLowUpdate5: true,
+          hasIter2Mid6: true,
+          hasHighUpdate5: true,
+          hasIter3Mid5: true,
+          hasInspectedCount3: true,
+        },
+        tutorReply: 'Complete trace confirmed.',
+        evidenceSummary: 'All 3 iterations verified.',
+        nextStepRecommendation: 'Try target 12 next.',
+        modelUsed: 'gemini-3.5-flash-lite',
+        latencyMs: 210,
+        cacheStatus: 'MISS',
+      },
+      source: 'live_gemini',
+      language: 'en',
+    });
+
+    expect(t1.status).toBe('completed_correct');
+    expect(t1.verifiedSteps.hasIter3Mid5).toBe(true);
+    expect(t1.summary?.label).toBe('Demonstrated Understanding');
   });
 
   it('Study Summary export localizes cleanly to Hindi and English', () => {

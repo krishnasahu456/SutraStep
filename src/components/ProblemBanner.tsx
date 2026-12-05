@@ -47,17 +47,17 @@ export function ProblemBanner({
           {/* Live Run Metrics + Controls */}
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
             <div
-              className="grid grid-cols-3 gap-1 sm:gap-1.5"
+              className="flex flex-wrap items-center gap-1 sm:gap-1.5"
               aria-live="polite"
               aria-label="Session progress counters"
             >
-              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-1.5 text-center font-mono text-[11px] font-medium tabular-nums whitespace-nowrap text-[var(--text-primary)] sm:px-2.5 sm:text-xs">
+              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-1.5 text-center font-mono text-[10px] font-medium tabular-nums whitespace-nowrap text-[var(--text-primary)] sm:px-2.5 sm:text-xs">
                 {copy.turnLabel} {turns}/{MAX_TURNS}
               </div>
-              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-1.5 text-center font-mono text-[11px] font-medium tabular-nums whitespace-nowrap text-[var(--text-primary)] sm:px-2.5 sm:text-xs">
+              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-1.5 text-center font-mono text-[10px] font-medium tabular-nums whitespace-nowrap text-[var(--text-primary)] sm:px-2.5 sm:text-xs">
                 {copy.hintsLabel} {hintsUsed}/{maxHints}
               </div>
-              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-1.5 text-center font-mono text-[11px] font-medium tabular-nums whitespace-nowrap text-[var(--text-primary)] sm:px-2.5 sm:text-xs">
+              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-1.5 text-center font-mono text-[10px] font-medium tabular-nums whitespace-nowrap text-[var(--text-primary)] sm:px-2.5 sm:text-xs">
                 {copy.clarifyLabel} {clarificationUsed ? 1 : 0}/1
               </div>
             </div>
@@ -129,7 +129,7 @@ export function ProblemBanner({
             <span className="font-sans text-[var(--text-secondary)]">{copy.targetLabel}:</span>
             <span className="font-semibold text-[var(--accent)]">{PRACTICE_TARGET}</span>
             <span aria-hidden="true" className="text-[var(--text-secondary)]">·</span>
-            <span className="text-[var(--text-secondary)]">indices 0..8</span>
+            <span className="text-[var(--text-secondary)]">{copy.indicesRangeLabel}</span>
           </div>
         </div>
       </div>

@@ -13,8 +13,10 @@
   --accent-fg: #ffffff;
   --status-correct: #156f38;
   --status-correct-bg: #ecfdf3;
+  --status-correct-fg: #ffffff;
   --status-hint: #9a4a05;
   --status-hint-bg: #fef6e7;
+  --status-hint-fg: #ffffff;
   --status-alert: #a81d24;
   --status-alert-bg: #fef2f2;
 }
@@ -31,8 +33,10 @@
   --accent-fg: #0d1524;
   --status-correct: #4ade80;
   --status-correct-bg: #12291e;
+  --status-correct-fg: #0d1524;
   --status-hint: #fbbf24;
   --status-hint-bg: #2a2010;
+  --status-hint-fg: #0d1524;
   --status-alert: #f87171;
   --status-alert-bg: #2d161a;
 }

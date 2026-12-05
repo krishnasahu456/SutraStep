@@ -24,7 +24,7 @@ import type {
 const STATE_STORAGE_KEY = 'sutrastep_state_v1';
 const HISTORY_STORAGE_KEY = 'sutrastep_history_v1';
 const PREFS_STORAGE_KEY = 'sutrastep_prefs_v1';
-const API_TIMEOUT_MS = 21500;
+const API_TIMEOUT_MS = 24000;
 
 interface StoredPrefs {
   language: Language;
@@ -160,23 +160,11 @@ export default function App() {
         const hindiVoice = voices.find((v) => v.lang.toLowerCase().startsWith('hi'));
         const englishVoice = voices.find((v) => v.lang.toLowerCase().startsWith('en'));
 
-        let spokenText = text;
-        let targetLang = prefs.language === 'hi' ? 'hi-IN' : 'en-IN';
-        let chosenVoice: SpeechSynthesisVoice | undefined =
+        const targetLang = prefs.language === 'hi' ? 'hi-IN' : 'en-IN';
+        const chosenVoice: SpeechSynthesisVoice | undefined =
           prefs.language === 'hi' ? hindiVoice : englishVoice;
 
-        // Safe Romanized fallback when no Hindi TTS voice exists in browser
-        if (prefs.language === 'hi' && !hindiVoice) {
-          chosenVoice = englishVoice;
-          targetLang = 'en-IN';
-          spokenText = text.replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim();
-          if (!spokenText) {
-            spokenText =
-              'SutraStep Binary Search guidance is displayed on screen.';
-          }
-        }
-
-        const utter = new SpeechSynthesisUtterance(spokenText);
+        const utter = new SpeechSynthesisUtterance(text);
         utter.lang = targetLang;
         if (chosenVoice) {
           utter.voice = chosenVoice;
@@ -256,7 +244,7 @@ export default function App() {
           prev: runState,
           guard,
           rawResponse: localResp,
-          source: 'offline_fallback',
+          source: 'deterministic_local',
           language: prefs.language,
         });
         commitTurnState(nextState);
@@ -427,6 +415,7 @@ export default function App() {
           <div className="lg:col-span-5">
             <ErrorBoundary language={prefs.language}>
               <ArrayTraceBoard
+                key={runState.runId}
                 language={prefs.language}
                 status={runState.status}
                 verifiedSteps={runState.verifiedSteps}

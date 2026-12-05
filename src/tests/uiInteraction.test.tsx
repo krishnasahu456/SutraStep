@@ -65,6 +65,14 @@ describe('SutraStep Interactive Study Bench UI', () => {
 
     expect(screen.getAllByText(/Turn 1\/3/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Live Gemini AI/)).toBeTruthy();
+    expect(screen.getByText(/Live AI Tutor — Concept Grounded/)).toBeTruthy();
+
+    // 5-Checkpoint Discovery Strip + Completed-Run Stepper & O(log n) vs O(n) Comparison
+    expect(screen.getByText('Bounds (0..8)')).toBeTruthy();
+    expect(screen.getByText('Count (3)')).toBeTruthy();
+    expect(screen.getByText(/Binary Search: 3 inspections/)).toBeTruthy();
+    expect(screen.getByText(/Linear Scan: 6 inspections/)).toBeTruthy();
+    expect(screen.getByText(/Replay Solution Step: 3\/3/)).toBeTruthy();
 
     const resetButtons = screen.getAllByRole('button', {
       name: /Start New Run/i,
@@ -72,5 +80,55 @@ describe('SutraStep Interactive Study Bench UI', () => {
     fireEvent.click(resetButtons[0]);
 
     expect(screen.getByText(/Turn 0\/3/)).toBeTruthy();
+  });
+
+  it('Appends zero-spoiler starter templates, shows live privacy shield on PII input, and submits with Ctrl+Enter', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        verdict: 'PARTIAL',
+        actionTaken: 'HINT_1',
+        detectedMisconception: 'INCOMPLETE_TRACE',
+        verifiedSteps: {
+          hasInitBounds: true,
+          hasIter1Mid4: false,
+          hasLowUpdate5: false,
+          hasIter2Mid6: false,
+          hasHighUpdate5: false,
+          hasIter3Mid5: false,
+          hasInspectedCount3: false,
+        },
+        tutorReply: 'Good start setting low and high bounds. Now compute mid.',
+        evidenceSummary: '',
+        nextStepRecommendation: '',
+        modelUsed: 'gemini-3.5-flash-lite',
+        latencyMs: 120,
+        cacheStatus: 'MISS',
+      }),
+    });
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'low=_, high=_' }));
+    const textarea = screen.getByLabelText(
+      /Explain how Binary Search finds 31 step by step/i,
+    ) as HTMLTextAreaElement;
+    expect(textarea.value).toBe('low=_, high=_');
+
+    fireEvent.change(textarea, {
+      target: { value: 'low=0, high=8 call +91 98765 43210' },
+    });
+    expect(
+      screen.getByText(/Privacy shield: 1 personal detail\(s\) will be masked before sending/),
+    ).toBeTruthy();
+
+    fireEvent.keyDown(textarea, { key: 'Enter', ctrlKey: true });
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.getByText(/Hint 1/)).toBeTruthy();
   });
 });
