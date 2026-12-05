@@ -4,9 +4,8 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 
 const MODEL_CHAIN = [
-  'gemini-3.5-flash-lite',
-  'gemini-3.8-flash',
-  'gemini-3.7-flash',
+  'gemini-3.1-flash-lite',
+  'gemini-4-hydrogen',
 ] as const;
 
 const DEADLINE_WINDOW_MS = 21000;
@@ -386,7 +385,7 @@ export async function handleTutorRequest(req: Request, res: Response): Promise<v
           },
         };
 
-        if (model === 'gemini-3.5-flash-lite') {
+        if (model === 'gemini-3.1-flash-lite') {
           config.thinkingConfig = { thinkingLevel: ThinkingLevel.MINIMAL };
         }
 
