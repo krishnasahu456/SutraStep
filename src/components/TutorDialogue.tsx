@@ -99,6 +99,7 @@ export function TutorDialogue({
 }: TutorDialogueProps) {
   const copy = UI_COPY[language];
   const [safetyOpen, setSafetyOpen] = useState(false);
+  const [taskReminderOpen, setTaskReminderOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [dropWarning, setDropWarning] = useState<string | null>(null);
   const [judgeResults, setJudgeResults] = useState<JudgeScenarioResult[] | null>(null);
@@ -106,16 +107,72 @@ export function TutorDialogue({
   const isCompleted = state.status !== 'active';
   const piiPreview = useMemo(() => scrubPII(draft), [draft]);
 
+  const fivePointMission = useMemo(
+    () => [
+      {
+        id: 'bounds',
+        text:
+          language === 'hi'
+            ? 'शुरुआती low और high indices बताएँ'
+            : 'Initial low and high indices',
+        done: state.verifiedSteps.hasInitBounds,
+      },
+      {
+        id: 'mids',
+        text:
+          language === 'hi'
+            ? 'हर iteration का mid index और array[mid] मान लिखें'
+            : 'mid index and array[mid] value at each iteration',
+        done:
+          state.verifiedSteps.hasIter1Mid4 &&
+          state.verifiedSteps.hasIter2Mid6 &&
+          state.verifiedSteps.hasIter3Mid5,
+      },
+      {
+        id: 'updates',
+        text:
+          language === 'hi'
+            ? 'हर तुलना के बाद low या high कैसे update होता है'
+            : 'How low or high updates after each comparison',
+        done: state.verifiedSteps.hasLowUpdate5 && state.verifiedSteps.hasHighUpdate5,
+      },
+      {
+        id: 'final',
+        text:
+          language === 'hi'
+            ? 'Target 31 किस final index पर मिलता है'
+            : 'Final index where target 31 is found',
+        done: state.verifiedSteps.hasIter3Mid5,
+      },
+      {
+        id: 'count',
+        text:
+          language === 'hi'
+            ? 'कुल कितने middle elements जाँचे गए (total inspected)'
+            : 'Total number of middle elements inspected',
+        done: state.verifiedSteps.hasInspectedCount3,
+      },
+    ],
+    [language, state.verifiedSteps],
+  );
+  const completedMissionCount = fivePointMission.filter((item) => item.done).length;
+
   const starterTemplates = [
     'low=_, high=_',
     'mid=floor((_+_)/2)',
     'update low/high=_',
   ] as const;
 
-  const appendTemplate = (tpl: string) => {
+  const blankTraceTable = [
+    'Iter 1: low=_, high=_, mid=_, array[mid]=_, update=_',
+    'Iter 2: low=_, high=_, mid=_, array[mid]=_, update=_',
+    'Iter 3: low=_, high=_, mid=_, array[mid]=_, update=_',
+  ].join('\n');
+
+  const appendTemplate = (tpl: string, multiline = false) => {
     setDropWarning(null);
-    const needsSpace = draft.length > 0 && !/\s$/.test(draft);
-    onDraftChange(`${draft}${needsSpace ? ' ' : ''}${tpl}`);
+    const separator = draft.length === 0 ? '' : multiline ? '\n' : /\s$/.test(draft) ? '' : ' ';
+    onDraftChange(`${draft}${separator}${tpl}`);
   };
 
   const handleCopyClick = async () => {
@@ -154,13 +211,13 @@ export function TutorDialogue({
   return (
     <section
       aria-labelledby="dialogue-heading"
-      className="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs sm:p-5"
+      className="flex flex-col rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs sm:p-5"
     >
       {/* Header + Live Source Indicator */}
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
         <h2
           id="dialogue-heading"
-          className="font-display text-base font-bold text-[var(--text-primary)] sm:text-lg"
+          className="font-editorial text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl"
         >
           {copy.dialogueTitle}
         </h2>
@@ -181,7 +238,61 @@ export function TutorDialogue({
       {/* Scrollable Dialogue Stream */}
       <div className="my-4 flex-1 space-y-4 overflow-y-auto pr-0.5">
         {state.messages.length === 0 && !optimisticMessage ? (
-          <div className="space-y-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-4">
+          <div className="space-y-4 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-4">
+            {/* Spoiler-Free Practice Problem & Practice Task — 5 Things to Include */}
+            <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-xs">
+              <div className="font-semibold text-[var(--text-primary)]">
+                {copy.practiceTaskTitle}
+              </div>
+              <p className="mt-1 text-[var(--text-secondary)]">
+                {language === 'hi' ? (
+                  <>
+                    <strong>प्रश्न:</strong> 0-indexed sorted array{' '}
+                    <code className="font-mono text-[var(--text-primary)]">
+                      [3, 8, 12, 17, 23, 31, 38, 42, 56]
+                    </code>{' '}
+                    में Binary Search target{' '}
+                    <code className="font-mono font-semibold text-[var(--accent)]">31</code> को
+                    कैसे ढूँढता है, step-by-step ट्रेस करें।
+                  </>
+                ) : (
+                  <>
+                    <strong>Problem:</strong> Explain step-by-step how Binary Search locates target{' '}
+                    <code className="font-mono font-semibold text-[var(--accent)]">31</code> in
+                    the sorted 0-indexed array{' '}
+                    <code className="font-mono text-[var(--text-primary)]">
+                      [3, 8, 12, 17, 23, 31, 38, 42, 56]
+                    </code>
+                    .
+                  </>
+                )}
+              </p>
+              <div className="mt-2 space-y-1 font-mono text-[11px] text-[var(--text-secondary)]">
+                <div>
+                  • Formula:{' '}
+                  <code className="text-[var(--text-primary)]">mid = floor((low + high) / 2)</code>
+                </div>
+                <div>
+                  • Rule: If <code className="text-[var(--text-primary)]">array[mid] &lt; target</code>{' '}
+                  → <code className="text-[var(--text-primary)]">low = mid + 1</code>; if{' '}
+                  <code className="text-[var(--text-primary)]">array[mid] &gt; target</code> →{' '}
+                  <code className="text-[var(--text-primary)]">high = mid - 1</code>.
+                </div>
+              </div>
+              <div className="mt-2.5 border-t border-[var(--border-subtle)] pt-2">
+                <div className="font-semibold text-[var(--text-primary)]">
+                  {language === 'hi'
+                    ? 'अभ्यास कार्य — शामिल करने योग्य 5 बिंदु:'
+                    : 'Practice Task — 5 Things to Include:'}
+                </div>
+                <ol className="mt-1.5 list-inside list-decimal space-y-1 text-[11px] text-[var(--text-secondary)]">
+                  {fivePointMission.map((item) => (
+                    <li key={item.id}>{item.text}</li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+
             <p className="text-sm text-[var(--text-primary)]">{copy.emptyPromptGuide}</p>
 
             {/* Student Persona Modes Toggle Row */}
@@ -244,77 +355,87 @@ export function TutorDialogue({
             </div>
           </div>
         ) : (
-          <div className="space-y-3" aria-live="polite">
+          <div className="divide-y divide-[var(--border-subtle)]" aria-live="polite">
             {state.messages.map((turn) => (
               <m.div
                 key={turn.id}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
-                className="space-y-2"
+                className="flex gap-3 py-4 first:pt-0 last:pb-0"
               >
-                {/* Learner Attempt Card */}
-                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
-                    <span className="font-mono font-semibold text-[var(--text-primary)]">
-                      {copy.turnLabel} {turn.turnNumber}/3
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {turn.redactionsCount > 0 && (
-                        <span>
-                          {turn.redactionsCount} {copy.piiMaskedBadge}
-                        </span>
-                      )}
-                      <span>{turn.timestampIst}</span>
-                    </div>
-                  </div>
-                  <p className="mt-1.5 text-sm text-[var(--text-primary)] whitespace-pre-wrap">
-                    {turn.learnerText}
-                  </p>
+                {/* Annotated Lab Margin Index */}
+                <div
+                  aria-hidden="true"
+                  className="hidden sm:flex sm:w-10 shrink-0 flex-col items-end pr-2 pt-0.5 font-mono text-2xl font-bold leading-none tabular-nums text-[var(--border-subtle)] select-none"
+                >
+                  {String(turn.turnNumber).padStart(2, '0')}
                 </div>
 
-                {/* Tutor Response Card */}
-                <div className="rounded-lg border border-[var(--border-subtle)] border-l-4 border-l-[var(--accent)] bg-[var(--tutor-surface)] p-3.5 shadow-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-semibold text-[var(--accent)]">
-                        {getActionBadgeText(turn.actionTaken, language)}
+                <div className="min-w-0 flex-1 space-y-2">
+                  {/* Learner Attempt Card */}
+                  <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+                      <span className="font-mono font-semibold text-[var(--text-primary)]">
+                        {copy.turnLabel} {turn.turnNumber}/3
                       </span>
-                      <span aria-hidden="true" className="text-[var(--text-secondary)]">
-                        ·
-                      </span>
-                      <span className="text-[var(--text-secondary)]">
-                        {turn.source === 'live_gemini'
-                          ? copy.aiEstimateTag
-                          : turn.source === 'deterministic_local'
-                            ? copy.conceptCardCheckTag
-                            : copy.offlineFallbackTag}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        {turn.redactionsCount > 0 && (
+                          <span>
+                            {turn.redactionsCount} {copy.piiMaskedBadge}
+                          </span>
+                        )}
+                        <span>{turn.timestampIst}</span>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onSpeakText(turn.id, turn.tutorReply)}
-                      aria-label={
-                        speakingTurnId === turn.id ? copy.stopAudioBtn : copy.readAloudBtn
-                      }
-                      className="inline-flex min-h-[36px] min-w-[44px] items-center justify-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
-                    >
-                      {speakingTurnId === turn.id ? (
-                        <>
-                          <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{copy.stopAudioBtn}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{copy.readAloudBtn}</span>
-                        </>
-                      )}
-                    </button>
+                    <p className="mt-1.5 text-sm text-[var(--text-primary)] whitespace-pre-wrap">
+                      {turn.learnerText}
+                    </p>
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-primary)]">
-                    {turn.tutorReply}
-                  </p>
+
+                  {/* Tutor Response Card (Prussian Blue border-l-2 + Newsreader Editorial Serif) */}
+                  <div className="rounded-md border border-[var(--border-subtle)] border-l-2 border-l-[var(--accent)] bg-[var(--tutor-surface)] p-3.5 shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-semibold text-[var(--accent)]">
+                          {getActionBadgeText(turn.actionTaken, language)}
+                        </span>
+                        <span aria-hidden="true" className="text-[var(--text-secondary)]">
+                          ·
+                        </span>
+                        <span className="text-[var(--text-secondary)]">
+                          {turn.source === 'live_gemini'
+                            ? copy.aiEstimateTag
+                            : turn.source === 'deterministic_local'
+                              ? copy.conceptCardCheckTag
+                              : copy.offlineFallbackTag}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onSpeakText(turn.id, turn.tutorReply)}
+                        aria-label={
+                          speakingTurnId === turn.id ? copy.stopAudioBtn : copy.readAloudBtn
+                        }
+                        className="inline-flex min-h-[36px] min-w-[44px] items-center justify-center gap-1 rounded-sm border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                      >
+                        {speakingTurnId === turn.id ? (
+                          <>
+                            <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{copy.stopAudioBtn}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{copy.readAloudBtn}</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <p className="font-editorial mt-2 text-[15px] leading-relaxed text-[var(--text-primary)]">
+                      {turn.tutorReply}
+                    </p>
+                  </div>
                 </div>
               </m.div>
             ))}
@@ -325,31 +446,39 @@ export function TutorDialogue({
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.16 }}
-                className="space-y-2"
+                className="flex gap-3 py-4 first:pt-0 last:pb-0"
               >
-                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
-                  <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                    <span className="font-mono font-semibold text-[var(--text-primary)]">
-                      {copy.turnLabel} {state.turns + 1}/3
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-sm text-[var(--text-primary)] whitespace-pre-wrap">
-                    {optimisticMessage}
-                  </p>
+                <div
+                  aria-hidden="true"
+                  className="hidden sm:flex sm:w-10 shrink-0 flex-col items-end pr-2 pt-0.5 font-mono text-2xl font-bold leading-none tabular-nums text-[var(--border-subtle)] select-none"
+                >
+                  {String(state.turns + 1).padStart(2, '0')}
                 </div>
 
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="rounded-lg border border-[var(--border-subtle)] border-l-4 border-l-[var(--accent)] bg-[var(--tutor-surface)] p-3.5 shadow-xs"
-                >
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent)]">
-                    <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--accent)]" />
-                    <span>{copy.evaluatingConceptCard}</span>
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                    <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                      <span className="font-mono font-semibold text-[var(--text-primary)]">
+                        {copy.turnLabel} {state.turns + 1}/3
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-sm text-[var(--text-primary)] whitespace-pre-wrap">
+                      {optimisticMessage}
+                    </p>
                   </div>
-                  <div className="mt-2.5 space-y-2">
-                    <div className="h-3 w-11/12 animate-pulse rounded bg-[var(--border-subtle)]" />
-                    <div className="h-3 w-3/4 animate-pulse rounded bg-[var(--border-subtle)]" />
+
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="rounded-md border border-[var(--border-subtle)] border-l-2 border-l-[var(--accent)] bg-[var(--tutor-surface)] p-3.5 shadow-xs"
+                  >
+                    <div className="font-editorial text-xs font-semibold text-[var(--accent)]">
+                      {copy.evaluatingConceptCard}
+                    </div>
+                    <div className="mt-2.5 space-y-2">
+                      <div className="h-3 w-11/12 animate-pulse rounded-sm bg-[var(--border-subtle)]" />
+                      <div className="h-3 w-3/4 animate-pulse rounded-sm bg-[var(--border-subtle)]" />
+                    </div>
                   </div>
                 </div>
               </m.div>
@@ -365,31 +494,31 @@ export function TutorDialogue({
             transition={{ duration: 0.22 }}
             role="region"
             aria-labelledby="summary-heading"
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3
                 id="summary-heading"
-                className="font-display text-base font-bold text-[var(--text-primary)]"
+                className="font-editorial text-lg font-bold text-[var(--text-primary)]"
               >
                 {copy.summaryHeading}
               </h3>
               <span
-                className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-bold ${summaryStyle}`}
+                className={`inline-flex items-center rounded-sm border px-2.5 py-1 text-xs font-bold ${summaryStyle}`}
               >
                 {UNDERSTANDING_LABEL_DISPLAY[state.summary.label][language]}
               </span>
             </div>
 
-            <div className="mt-3 space-y-2.5 text-sm">
+            <div className="font-editorial mt-3 space-y-2.5 text-[15px]">
               <div>
-                <div className="text-xs font-semibold text-[var(--text-secondary)]">
+                <div className="font-sans text-xs font-semibold text-[var(--text-secondary)]">
                   {copy.evidenceHeading}
                 </div>
                 <p className="mt-0.5 text-[var(--text-primary)]">{state.summary.evidence}</p>
               </div>
               <div>
-                <div className="text-xs font-semibold text-[var(--text-secondary)]">
+                <div className="font-sans text-xs font-semibold text-[var(--text-secondary)]">
                   {copy.nextStepHeading}
                 </div>
                 <p className="mt-0.5 text-[var(--text-primary)]">{state.summary.nextStep}</p>
@@ -460,6 +589,43 @@ export function TutorDialogue({
           )}
 
           <div>
+            {state.messages.length > 0 && (
+              <div className="mb-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2.5 py-1.5">
+                <button
+                  type="button"
+                  aria-expanded={taskReminderOpen}
+                  onClick={() => setTaskReminderOpen((v) => !v)}
+                  className="flex w-full items-center justify-between gap-2 text-left text-[11px] font-semibold text-[var(--text-primary)]"
+                >
+                  <span>
+                    {copy.practiceTaskChecklistToggle} ({completedMissionCount}/5)
+                  </span>
+                  {taskReminderOpen ? (
+                    <ChevronUp className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+                  )}
+                </button>
+                {taskReminderOpen && (
+                  <ul className="mt-1.5 space-y-1 border-t border-[var(--border-subtle)] pt-1.5 text-[11px]">
+                    {fivePointMission.map((item, idx) => (
+                      <li
+                        key={item.id}
+                        className={`flex items-center gap-1.5 ${
+                          item.done
+                            ? 'font-medium text-[var(--status-correct)]'
+                            : 'text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        <span className="font-mono">{item.done ? '✓' : `${idx + 1}.`}</span>
+                        <span>{item.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="learner-reasoning"
@@ -487,6 +653,14 @@ export function TutorDialogue({
                   {tpl}
                 </button>
               ))}
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => appendTemplate(blankTraceTable, true)}
+                className="min-h-[32px] rounded-md border border-[var(--accent)]/40 bg-[var(--tutor-surface)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent)] transition-colors hover:border-[var(--accent)] disabled:opacity-50"
+              >
+                {copy.traceTableChipLabel}
+              </button>
             </div>
 
             <textarea

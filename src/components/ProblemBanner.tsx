@@ -50,7 +50,7 @@ export function ProblemBanner({
           {/* Brand Title + Custom 24x24 Binary Search Split-Box SVG Emblem */}
           <div className="flex items-center gap-2.5 min-w-0">
             <div
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-btn)] text-[var(--accent-fg)] shadow-xs"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--accent-btn)] text-[var(--accent-fg)] shadow-xs"
               aria-hidden="true"
             >
               <svg
@@ -123,13 +123,13 @@ export function ProblemBanner({
             <div
               role="group"
               aria-label="Language toggle"
-              className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-0.5"
+              className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-0.5"
             >
               <button
                 type="button"
                 aria-pressed={language === 'en'}
                 onClick={() => onToggleLanguage('en')}
-                className={`relative min-h-[36px] min-w-[44px] rounded-md px-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`relative min-h-[36px] min-w-[44px] rounded-sm px-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                   language === 'en'
                     ? 'text-[var(--accent-fg)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -139,7 +139,7 @@ export function ProblemBanner({
                   <m.span
                     layoutId="active-lang-pill"
                     transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                    className="absolute inset-0 rounded-md bg-[var(--accent-btn)]"
+                    className="absolute inset-0 rounded-sm bg-[var(--accent-btn)]"
                     aria-hidden="true"
                   />
                 )}
@@ -149,7 +149,7 @@ export function ProblemBanner({
                 type="button"
                 aria-pressed={language === 'hi'}
                 onClick={() => onToggleLanguage('hi')}
-                className={`relative min-h-[36px] min-w-[44px] rounded-md px-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`relative min-h-[36px] min-w-[44px] rounded-sm px-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                   language === 'hi'
                     ? 'text-[var(--accent-fg)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -159,7 +159,7 @@ export function ProblemBanner({
                   <m.span
                     layoutId="active-lang-pill"
                     transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-                    className="absolute inset-0 rounded-md bg-[var(--accent-btn)]"
+                    className="absolute inset-0 rounded-sm bg-[var(--accent-btn)]"
                     aria-hidden="true"
                   />
                 )}
@@ -176,7 +176,7 @@ export function ProblemBanner({
                   : `Switch to ${copy.lightLabel} theme`
               }
               aria-pressed={theme === 'dark'}
-              className="inline-flex min-h-[40px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+              className="inline-flex min-h-[40px] min-w-[44px] items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
             >
               {theme === 'light' ? (
                 <>
@@ -199,7 +199,7 @@ export function ProblemBanner({
           <nav
             role="tablist"
             aria-label="Workspace views"
-            className="flex flex-wrap w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-0.5 md:inline-flex md:w-auto"
+            className="flex flex-wrap w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-0.5 md:inline-flex md:w-auto"
           >
             {tabs.map((tab) => {
               const isSelected = activeTab === tab.id;

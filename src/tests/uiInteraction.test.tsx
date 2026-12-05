@@ -8,6 +8,7 @@ describe('SutraStep Interactive Study Bench UI', () => {
   afterEach(() => {
     cleanup();
     window.localStorage.clear();
+    window.history.replaceState(null, '', '/');
     vi.restoreAllMocks();
   });
 
@@ -132,7 +133,7 @@ describe('SutraStep Interactive Study Bench UI', () => {
     expect(screen.getByText(/Hint 1/)).toBeTruthy();
   });
 
-  it('Supports click-to-pin scratchpad, optimistic evaluation skeleton, Trace Simulator, and Architecture & Card', async () => {
+  it('Supports default Pin low auto-advance, + Trace Table chip, optimistic Turn sync, Predict Mode, and human-readable Architecture status', async () => {
     let resolveFetch!: (val: unknown) => void;
     const pendingFetch = new Promise((resolve) => {
       resolveFetch = resolve;
@@ -142,9 +143,19 @@ describe('SutraStep Interactive Study Bench UI', () => {
 
     render(<App />);
 
-    // 1. Click-to-pin scratchpad
-    fireEvent.click(screen.getByRole('button', { name: 'Pin low' }));
+    // 0. Spoiler-free 5-Point Task & Deduced Checkpoints (0/5)
+    expect(screen.getByText(/Practice Problem & Your 5-Point Task/i)).toBeTruthy();
+    expect(screen.getByText(/Practice Task — 5 Things to Include/i)).toBeTruthy();
+    expect(screen.getByText(/Your Deduced Checkpoints \(0\/5\)/i)).toBeTruthy();
+
+    // 1. Default Pin low is already active & auto-advances low -> high on cell click
+    const pinLowBtn = screen.getByRole('button', { name: 'Pin low' });
+    expect(pinLowBtn.getAttribute('aria-pressed')).toBe('true');
+
     fireEvent.click(screen.getByRole('button', { name: /Pin low at index 0, value 3/i }));
+    const pinHighBtn = screen.getByRole('button', { name: 'Pin high' });
+    expect(pinHighBtn.getAttribute('aria-pressed')).toBe('true');
+
     fireEvent.click(screen.getByRole('button', { name: /Insert Pins to Draft/i }));
 
     const textarea = screen.getByLabelText(
@@ -152,12 +163,17 @@ describe('SutraStep Interactive Study Bench UI', () => {
     ) as HTMLTextAreaElement;
     expect(textarea.value).toContain('low=0');
 
+    // + Trace Table starter chip
+    fireEvent.click(screen.getByRole('button', { name: '+ Trace Table' }));
+    expect(textarea.value).toContain('Iter 1: low=_, high=_, mid=_, array[mid]=_, update=_');
+
     fireEvent.click(screen.getByRole('button', { name: /Clear Pins/i }));
     expect(screen.queryByRole('button', { name: /Insert Pins to Draft/i })).toBeNull();
 
-    // 2. Optimistic turn skeleton at 0ms
+    // 2. Optimistic turn skeleton at 0ms + Header Turn 1/3 sync
     fireEvent.click(screen.getByRole('button', { name: /Check My Reasoning/i }));
     expect(screen.getByText(/Evaluating against Concept Card/i)).toBeTruthy();
+    expect(screen.getAllByText(/Turn 1\/3/).length).toBeGreaterThanOrEqual(2);
 
     resolveFetch({
       ok: true,
@@ -187,26 +203,52 @@ describe('SutraStep Interactive Study Bench UI', () => {
     await waitFor(() => {
       expect(screen.getByText('Now set high = 8 as well.')).toBeTruthy();
     });
+    expect(screen.getByText('01')).toBeTruthy();
 
-    // 3. Switch to Trace Simulator (Section F)
+    // Active 5-Point Task Reminder toggle appears on Turn >= 1
+    expect(screen.getByRole('button', { name: /5-Point Task Reminder/i })).toBeTruthy();
+
+    // 3. Switch to Trace Simulator (Section F), verify ?tab=simulator, Predict Mode + Synchronized Code View + 6-Test-Case Logic Lab
     fireEvent.click(screen.getByRole('tab', { name: /Trace Simulator/i }));
     await waitFor(() => {
       expect(screen.getByText(/Section F Concept Card Trace Simulator/i)).toBeTruthy();
     });
+    expect(window.location.search).toContain('tab=simulator');
     expect(screen.getAllByText(/\[1, 4, 7, 10, 13\]/).length).toBeGreaterThan(0);
 
-    // 4. Switch to Architecture & Card and run 6 verification checks
+    // Synchronized Code View JS | Python toggle
+    expect(screen.getByText(/function binarySearch/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Python' }));
+    expect(screen.getByText(/def binary_search/)).toBeTruthy();
+
+    // 6-Test-Case Logic Lab: valid bounds -> 6/6 PASS, buggy low < high -> 2/6 PASS + 4 FAIL
+    fireEvent.click(screen.getByRole('button', { name: /Run 6 Section F Test Cases/i }));
+    expect(screen.getByText('6/6 PASS')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'while (low < high)' }));
+    fireEvent.click(screen.getByRole('button', { name: /Run 6 Section F Test Cases/i }));
+    expect(screen.getByText('2/6 PASS')).toBeTruthy();
+    expect(screen.getAllByText('FAIL').length).toBe(4);
+
+    fireEvent.click(screen.getByRole('button', { name: /Predict Mode: OFF/i }));
+    expect(screen.getByText(/Predict Next Move:/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Update high = mid - 1 \(search left\)/i }));
+    expect(screen.getByText(/Correct prediction!/i)).toBeTruthy();
+
+    // 4. Switch to Architecture & Card and verify human-readable Status + 6 checks
     fireEvent.click(screen.getByRole('tab', { name: /Architecture & Card/i }));
     await waitFor(() => {
       expect(screen.getByText(/Live 3-Turn Socratic State Machine/i)).toBeTruthy();
     });
+    expect(screen.getByText(/Status: In Progress/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Run 6 Verification Checks/i }));
     expect(screen.getAllByText(/^PASS ·/).length).toBe(6);
 
-    // 5. Switch back to Study Bench and verify turn state persisted
+    // 5. Switch back to Study Bench and verify turn state persisted & Code Lab is absent (spoiler-free)
     fireEvent.click(screen.getByRole('tab', { name: /Study Bench/i }));
     await waitFor(() => {
       expect(screen.getByText('Now set high = 8 as well.')).toBeTruthy();
     });
+    expect(screen.queryByText(/Synchronized Code View/i)).toBeNull();
   });
 });

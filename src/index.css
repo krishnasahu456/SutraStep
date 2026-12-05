@@ -2,72 +2,99 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #F7F4ED;
+  color-scheme: light;
+  --bg-canvas: #F3F5F8;
   --bg-surface: #FFFFFF;
-  --bg-muted: #EFECE3;
-  --border-subtle: #DDD6C7;
-  --text-primary: #131722;
-  --text-secondary: #475063;
-  --accent: #1E40AF;
-  --accent-btn: #1E40AF;
-  --accent-hover: #1D4ED8;
+  --bg-muted: #EAEFF5;
+  --border-subtle: #C9D3E0;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --accent: #0F4C81;
+  --accent-btn: #0F4C81;
+  --accent-hover: #0B3A63;
   --accent-fg: #FFFFFF;
-  --tutor-surface: #F0F5FF;
-  --status-correct: #15803D;
+  --tutor-surface: #F0F6FC;
+  --status-correct: #0D7A43;
   --status-correct-bg: #ECFDF5;
   --status-correct-fg: #FFFFFF;
   --status-hint: #B45309;
   --status-hint-bg: #FFFBEB;
   --status-hint-fg: #FFFFFF;
-  --status-alert: #B91C1C;
-  --status-alert-bg: #FEF2F2;
+  --status-alert: #BE123C;
+  --status-alert-bg: #FFF1F2;
+  --grid-line: rgba(15, 23, 42, 0.035);
 }
 
 .dark {
-  --bg-canvas: #0B0F17;
-  --bg-surface: #131A26;
-  --bg-muted: #1B2333;
-  --border-subtle: #2A3549;
-  --text-primary: #F3F6FC;
-  --text-secondary: #9AA6BC;
-  --accent: #60A5FA;
-  --accent-btn: #2563EB;
-  --accent-hover: #1D4ED8;
+  color-scheme: dark;
+  --bg-canvas: #090D14;
+  --bg-surface: #101722;
+  --bg-muted: #172130;
+  --border-subtle: #273549;
+  --text-primary: #EEF2F6;
+  --text-secondary: #94A3B8;
+  --accent: #38BDF8;
+  --accent-btn: #0284C7;
+  --accent-hover: #0369A1;
   --accent-fg: #FFFFFF;
-  --tutor-surface: #152036;
+  --tutor-surface: #0F1E33;
   --status-correct: #4ADE80;
-  --status-correct-bg: #0F291E;
-  --status-correct-fg: #07140D;
+  --status-correct-bg: #0D261A;
+  --status-correct-fg: #051B11;
   --status-hint: #FBBF24;
-  --status-hint-bg: #2B1F0A;
+  --status-hint-bg: #2A1E08;
   --status-hint-fg: #1A1102;
-  --status-alert: #F87171;
-  --status-alert-bg: #2D161A;
+  --status-alert: #FB7185;
+  --status-alert-bg: #2C1219;
+  --grid-line: rgba(238, 242, 246, 0.035);
 }
 
 button {
   cursor: pointer;
-  transition: all 150ms ease;
+  touch-action: manipulation;
+  transition-property: color, background-color, border-color, transform, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
 }
 
 .shadow-xs {
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
 }
 
-html,
-body {
+html {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: 'DM Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  font-family: 'IBM Plex Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--text-primary);
+  font-family: 'IBM Plex Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  text-wrap: balance;
 }
 
 h1,
 h2,
 h3,
 .font-display {
-  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+  font-family: 'IBM Plex Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+}
+
+.font-editorial {
+  font-family: 'Newsreader', 'Noto Sans Devanagari', Georgia, serif;
 }
 
 .font-mono {
@@ -93,6 +120,7 @@ h3,
 @media print {
   body {
     background: #ffffff !important;
+    background-image: none !important;
     color: #000000 !important;
   }
   .no-print {

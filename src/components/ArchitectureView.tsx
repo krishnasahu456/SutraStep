@@ -75,13 +75,13 @@ export function ArchitectureView({ language, runState }: ArchitectureViewProps) 
   return (
     <section
       aria-labelledby="architecture-heading"
-      className="flex flex-col gap-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs sm:p-6"
+      className="flex flex-col gap-5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
         <div>
           <h2
             id="architecture-heading"
-            className="font-display text-lg font-bold text-[var(--text-primary)] sm:text-xl"
+            className="font-editorial text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl"
           >
             {copy.architectureTitle}
           </h2>
@@ -90,8 +90,8 @@ export function ArchitectureView({ language, runState }: ArchitectureViewProps) 
           </p>
         </div>
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-3 py-1.5 font-mono text-xs tabular-nums text-[var(--text-primary)]">
-          State: {runState.status} · Turn {runState.turns}/3 · Hints {runState.hintsUsed}/{maxHints}
-          {lastAction ? ` · Last: ${lastAction}` : ''}
+          Status: {runState.status === 'completed_correct' ? 'Confirmed' : runState.status === 'completed_revealed' ? 'Worked Solution Shown' : 'In Progress'} · Turn {runState.turns}/3 · Hints {runState.hintsUsed}/{maxHints}
+          {lastAction ? ` · Last Step: ${lastAction === 'SUMMARY_CORRECT' ? 'Confirmed' : lastAction === 'CLARIFY' ? 'Clarification' : lastAction === 'HINT_1' ? 'Hint 1' : lastAction === 'HINT_2' ? 'Hint 2' : lastAction === 'REDIRECT' ? 'Guided Redirect' : lastAction === 'REVEAL_SOLUTION' ? 'Worked Solution' : lastAction}` : ''}
         </div>
       </div>
 

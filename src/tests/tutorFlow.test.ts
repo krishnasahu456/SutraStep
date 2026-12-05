@@ -6,6 +6,7 @@ import { handleTutorRequest, resolveApiKeys } from '../../api/tutor';
 import { QUICK_CHECK_CHIPS, SAMPLE_PRESETS } from '../data/conceptCard';
 import { buildStudySummaryText } from '../logic/exportSummary';
 import { analyzeLearnerInput, emptyVerifiedSteps, scrubPII } from '../logic/inputGuard';
+import { runBoundedLogicLab } from '../logic/sectionFLab';
 import {
   applyTutorResponseToRunState,
   buildOfflineFallbackResponse,
@@ -515,6 +516,37 @@ describe('SutraStep Pure Logic & State Machine', () => {
     const txtHi = buildStudySummaryText(t1, 'hi');
     expect(txtHi).toContain('SutraStep अध्ययन सारांश');
     expect(txtHi).toContain('Demonstrated Understanding');
+  });
+
+  it('Section F Logic Lab passes all 6 cases with valid bounds, catches low < high off-by-one, and caps low = mid infinite loops at 25 steps', () => {
+    const valid = runBoundedLogicLab({
+      loopCondition: 'low <= high',
+      leftUpdate: 'low = mid + 1',
+      rightUpdate: 'high = mid - 1',
+    });
+    expect(valid).toHaveLength(6);
+    expect(valid.every((r) => r.status === 'PASS')).toBe(true);
+
+    const strictLt = runBoundedLogicLab({
+      loopCondition: 'low < high',
+      leftUpdate: 'low = mid + 1',
+      rightUpdate: 'high = mid - 1',
+    });
+    const single = strictLt.find((r) => r.id === 'single_element');
+    const rightBound = strictLt.find((r) => r.id === 'right_boundary');
+    expect(single?.status).toBe('FAIL');
+    expect(single?.actual).toBe(-1);
+    expect(rightBound?.status).toBe('FAIL');
+
+    const infLoop = runBoundedLogicLab({
+      loopCondition: 'low <= high',
+      leftUpdate: 'low = mid',
+      rightUpdate: 'high = mid - 1',
+    });
+    const mainCase = infLoop.find((r) => r.id === 'main_trace');
+    expect(mainCase?.status).toBe('INFINITE_LOOP');
+    expect(mainCase?.iterations).toBe(25);
+    expect(mainCase?.actual).toBeNull();
   });
 });
 

@@ -1,11 +1,16 @@
 import { AnimatePresence, domAnimation, LazyMotion, m, MotionConfig } from 'motion/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArchitectureView } from './components/ArchitectureView';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrayTraceBoard } from './components/ArrayTraceBoard';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { ExtensionSimulator } from './components/ExtensionSimulator';
 import { ProblemBanner, type WorkspaceTab } from './components/ProblemBanner';
 import { TutorDialogue } from './components/TutorDialogue';
+
+const ExtensionSimulator = lazy(() =>
+  import('./components/ExtensionSimulator').then((mod) => ({ default: mod.ExtensionSimulator })),
+);
+const ArchitectureView = lazy(() =>
+  import('./components/ArchitectureView').then((mod) => ({ default: mod.ArchitectureView })),
+);
 import { MAX_TURNS, UI_COPY } from './data/conceptCard';
 import { buildStudySummaryText } from './logic/exportSummary';
 import { analyzeLearnerInput } from './logic/inputGuard';
@@ -78,9 +83,22 @@ function loadHistory(): CompletedRunRecord[] {
   }
 }
 
+function getInitialTabFromUrl(): WorkspaceTab {
+  try {
+    if (typeof window === 'undefined' || !window.location?.search) return 'tutor';
+    const param = new URLSearchParams(window.location.search).get('tab');
+    if (param === 'simulator' || param === 'architecture' || param === 'tutor') {
+      return param;
+    }
+    return 'tutor';
+  } catch {
+    return 'tutor';
+  }
+}
+
 export default function App() {
   const [prefs, setPrefs] = useState<StoredPrefs>(loadPrefs);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('tutor');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(getInitialTabFromUrl);
   const [runState, setRunState] = useState<RunState>(loadSavedRunState);
   const [history, setHistory] = useState<CompletedRunRecord[]>(loadHistory);
   const [draft, setDraft] = useState<string>('');
@@ -98,6 +116,20 @@ export default function App() {
     if (import.meta.env.MODE === 'test') return;
     fetch('/api/health').catch(() => {});
   }, []);
+
+  // Sync activeTab cleanly with ?tab= URL parameter
+  useEffect(() => {
+    try {
+      if (typeof window === 'undefined' || !window.history?.replaceState || !window.location) {
+        return;
+      }
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', activeTab);
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Ignore URL/history errors in restricted or mocked environments
+    }
+  }, [activeTab]);
 
   // Apply light/dark class on <html>
   useEffect(() => {
@@ -417,11 +449,11 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <LazyMotion features={domAnimation}>
-        <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+        <div className="min-h-screen text-[var(--text-primary)]">
           <ProblemBanner
             language={prefs.language}
             theme={prefs.theme}
-            turns={runState.turns}
+            turns={isSubmitting ? Math.min(MAX_TURNS, runState.turns + 1) : runState.turns}
             hintsUsed={runState.hintsUsed}
             clarificationUsed={runState.clarificationUsed}
             activeTab={activeTab}
@@ -443,7 +475,15 @@ export default function App() {
                   transition={{ duration: 0.16 }}
                 >
                   <ErrorBoundary language={prefs.language}>
-                    <ExtensionSimulator language={prefs.language} />
+                    <Suspense
+                      fallback={
+                        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--text-secondary)]">
+                          Loading Trace Simulator…
+                        </div>
+                      }
+                    >
+                      <ExtensionSimulator language={prefs.language} />
+                    </Suspense>
                   </ErrorBoundary>
                 </m.div>
               ) : activeTab === 'architecture' ? (
@@ -455,7 +495,15 @@ export default function App() {
                   transition={{ duration: 0.16 }}
                 >
                   <ErrorBoundary language={prefs.language}>
-                    <ArchitectureView language={prefs.language} runState={runState} />
+                    <Suspense
+                      fallback={
+                        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 text-sm text-[var(--text-secondary)]">
+                          Loading Architecture &amp; Card…
+                        </div>
+                      }
+                    >
+                      <ArchitectureView language={prefs.language} runState={runState} />
+                    </Suspense>
                   </ErrorBoundary>
                 </m.div>
               ) : (
@@ -474,6 +522,7 @@ export default function App() {
                         language={prefs.language}
                         status={runState.status}
                         verifiedSteps={runState.verifiedSteps}
+                        turns={runState.turns}
                         onInsertPins={handleInsertPins}
                       />
                     </ErrorBoundary>

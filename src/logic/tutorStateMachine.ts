@@ -223,19 +223,19 @@ function buildTargetedHintText(params: {
     }
     if (misconception === 'LINEAR_SCAN') {
       return action === 'HINT_1'
-        ? 'Binary Search शुरू से एक-एक करके नहीं जाँचता। low = 0 और high = 8 के बीच पहला मध्य सूचकांक mid = floor((0 + 8) / 2) क्या होगा और वहाँ कौन-सा मान है?'
-        : 'पहला mid = 4 (array[4] = 23) है। चूँकि 31 > 23 है, बायाँ हिस्सा हट जाता है—अब नया low क्या होगा और सूचकांक 5..8 के बीच अगला mid क्या निकलेगा?';
+        ? 'Binary Search शुरू से एक-एक करके नहीं जाँचता क्योंकि array sorted है—हम पहला आधा हिस्सा एक ही तुलना में क्यों छोड़ सकते हैं? low = 0 और high = 8 के बीच पहला mid = floor((0 + 8) / 2) क्या होगा?'
+        : 'पहला mid = 4 (array[4] = 23) है। चूँकि 31 > 23 है, बायाँ हिस्सा (0..4) हम क्यों हटा सकते हैं, नया low क्या बनेगा, और सूचकांक 5..8 के बीच अगला mid क्या होगा?';
     }
     if (misconception === 'OFF_INDEX_ONE_BASED') {
       return 'यहाँ सारणी 0-आधारित है (पहला मान 3 सूचकांक 0 पर और अंतिम 56 सूचकांक 8 पर है)। इस आधार पर floor((0 + 8) / 2) से पहला mid सूचकांक और उसका मान लिखें।';
     }
     if (steps.hasIter1Mid4 && !steps.hasLowUpdate5) {
       return action === 'HINT_1'
-        ? 'आपने Iteration 1 (mid = 4, मान 23) सही पकड़ा! अब चूँकि 23 < 31 है, बायाँ भाग छोड़कर low का नया मान क्या होगा और उसके बाद mid क्या बनेगा?'
-        : 'low = mid + 1 = 5 और high = 8 रखने पर अगला mid = floor((5 + 8) / 2) = 6 (मान 38) आता है। अब 38 > 31 होने पर high कैसे बदलेगा और कुल कितने मध्य मान जाँचे जाएँगे?';
+        ? 'आपने Iteration 1 (mid = 4, मान 23) सही पकड़ा! चूँकि 23 < 31 है, हम बायाँ हिस्सा (0..4) क्यों discard कर सकते हैं, और low का नया मान तथा अगला mid क्या बनेगा?'
+        : 'low = mid + 1 = 5 और high = 8 रखने पर अगला mid = floor((5 + 8) / 2) = 6 (मान 38) आता है। चूँकि 38 > 31 है, दायाँ हिस्सा क्यों हट जाता है, high कैसे बदलेगा, और कुल कितने मध्य मान जाँचे गए?';
     }
     if (!steps.hasIter2Mid6 || !steps.hasHighUpdate5) {
-      return 'Iteration 1 के बाद low = 5 और high = 8 मिलता है। अगले चरण का mid = floor((5 + 8) / 2) निकालें, array[mid] से 31 की तुलना करें, और बताएँ कि high या low क्या बनेगा।';
+      return 'Iteration 1 के बाद low = 5 और high = 8 मिलता है। अगले चरण का mid = floor((5 + 8) / 2) निकालें, और बताएँ कि तुलना के बाद आधा हिस्सा क्यों हटता है और high या low क्या बनेगा।';
     }
     if (!steps.hasIter3Mid5 || !steps.hasInspectedCount3) {
       return 'आप लक्ष्य के बेहद करीब हैं—अंतिम चरण (low = 5, high = 5) में mid, अंतिम सूचकांक, और पूरे खोज में कुल कितने मध्य मान जाँचे गए, यह स्पष्ट लिखें।';
@@ -248,24 +248,24 @@ function buildTargetedHintText(params: {
   }
   if (misconception === 'LINEAR_SCAN') {
     return action === 'HINT_1'
-      ? 'Binary Search does not scan 3, 8, 12, 17 one by one from index 0. With low = 0 and high = 8, what is the very first middle index mid = floor((0 + 8) / 2), and what value sits there?'
-      : 'With low = 0 and high = 8, Iteration 1 checks mid = 4 (array[4] = 23). Since 31 is greater than 23, how does low update, and what is the next mid between that new low and high = 8?';
+      ? 'Binary Search does not scan 3, 8, 12, 17 one by one because the array is sorted—why can we safely skip half the array after one comparison? With low = 0 and high = 8, what is the first middle index mid = floor((0 + 8) / 2), and what value sits there?'
+      : 'With low = 0 and high = 8, Iteration 1 checks mid = 4 (array[4] = 23). Since 31 > 23, why can we discard the left half (0..4), how does low update, and what is the next mid between that new low and high = 8?';
   }
   if (misconception === 'OFF_INDEX_ONE_BASED') {
-    return 'Remember this array uses 0-based indexing (3 is at index 0, 56 is at index 8). Using low = 0 and high = 8, compute the first mid index and trace the boundary updates.';
+    return 'Remember this array uses 0-based indexing (3 is at index 0, 56 is at index 8). Using low = 0 and high = 8, compute the first mid index and explain why half the array can be discarded after comparing.';
   }
   if (steps.hasIter1Mid4 && !steps.hasLowUpdate5) {
     return action === 'HINT_1'
-      ? 'Good start—Iteration 1 checks mid = 4 where array[4] = 23. Since 31 > 23, we cannot jump straight to the answer: what new value does low take (`low = mid + 1`), and what is the next middle index between low and high = 8?'
-      : 'Updating low = mid + 1 = 5 gives range 5..8, so Iteration 2 checks mid = floor((5 + 8) / 2) = 6 (array[6] = 38). Since 31 < 38, how does high update before checking index 5, and how many middle elements are inspected in total?';
+      ? 'Good start—Iteration 1 checks mid = 4 where array[4] = 23. Since 31 > 23, why can we discard the left half (indices 0..4), what new value does low take (`low = mid + 1`), and what is the next middle index between low and high = 8?'
+      : 'Updating low = mid + 1 = 5 gives range 5..8, so Iteration 2 checks mid = floor((5 + 8) / 2) = 6 (array[6] = 38). Since 31 < 38, why can we discard the right half (6..8), how does high update, and how many middle elements are inspected in total?';
   }
   if (!steps.hasIter2Mid6 || !steps.hasHighUpdate5) {
-    return 'After low updates to 5 while high stays 8, compute Iteration 2: mid = floor((5 + 8) / 2). Compare array[mid] with 31 to show the next boundary update and final check.';
+    return 'After low updates to 5 while high stays 8, compute Iteration 2: mid = floor((5 + 8) / 2). Explain why one half is discarded after comparing array[mid] with 31, and show the boundary update.';
   }
   if (!steps.hasIter3Mid5 || !steps.hasInspectedCount3) {
     return 'You have traced the earlier iterations—now state the final check when low = 5 and high = 5, confirm the index where 31 is found, and state how many middle elements were inspected in total.';
   }
-  return 'Start from low = 0 and high = 8, show each mid = floor((low + high) / 2), update low or high after each comparison, and count the middle elements inspected.';
+  return 'Start from low = 0 and high = 8, show each mid = floor((low + high) / 2), explain why one half is discarded as you update low or high, and count the middle elements inspected.';
 }
 
 export function buildOfflineFallbackResponse(params: {

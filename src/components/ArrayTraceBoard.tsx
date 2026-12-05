@@ -22,6 +22,7 @@ interface ArrayTraceBoardProps {
   language: Language;
   status: RunStatus;
   verifiedSteps: VerifiedSteps;
+  turns?: number;
   onInsertPins?: (text: string) => void;
 }
 
@@ -29,15 +30,16 @@ export function ArrayTraceBoard({
   language,
   status,
   verifiedSteps,
+  turns = 0,
   onInsertPins,
 }: ArrayTraceBoardProps) {
   const copy = UI_COPY[language];
-  const [conceptOpen, setConceptOpen] = useState(false);
+  const [conceptOpen, setConceptOpen] = useState(turns === 0);
   const [replayStep, setReplayStep] = useState<number>(3);
   const [isPlayingReplay, setIsPlayingReplay] = useState<boolean>(false);
 
   // Pin scratchpad state (when status === 'active')
-  const [activePinTool, setActivePinTool] = useState<'low' | 'high' | 'mid' | null>(null);
+  const [activePinTool, setActivePinTool] = useState<'low' | 'high' | 'mid' | null>('low');
   const [pinnedIndices, setPinnedIndices] = useState<{
     low: number | null;
     high: number | null;
@@ -71,7 +73,6 @@ export function ArrayTraceBoard({
     replayTimerRef.current = setInterval(() => {
       setReplayStep((prev) => {
         if (prev >= 3) {
-          setIsPlayingReplay(false);
           return 3;
         }
         return prev + 1;
@@ -83,6 +84,12 @@ export function ArrayTraceBoard({
     };
   }, [isPlayingReplay, showFullBoard]);
 
+  useEffect(() => {
+    if (replayStep >= 3 && isPlayingReplay) {
+      setIsPlayingReplay(false);
+    }
+  }, [replayStep, isPlayingReplay]);
+
   const showIter1 = showFullBoard ? replayStep >= 1 : verifiedSteps.hasIter1Mid4;
   const showIter2 = showFullBoard ? replayStep >= 2 : verifiedSteps.hasIter2Mid6;
   const showIter3 = showFullBoard ? replayStep >= 3 : verifiedSteps.hasIter3Mid5;
@@ -90,31 +97,39 @@ export function ArrayTraceBoard({
   const leftDiscarded = showFullBoard ? replayStep >= 1 : verifiedSteps.hasLowUpdate5;
   const rightDiscarded = showFullBoard ? replayStep >= 2 : verifiedSteps.hasHighUpdate5;
 
+  const isIter1Partial = verifiedSteps.hasIter1Mid4 && !verifiedSteps.hasLowUpdate5;
+  const isIter2Partial = verifiedSteps.hasIter2Mid6 && !verifiedSteps.hasHighUpdate5;
+
   const discoveryCheckpoints = [
     {
       id: 'bounds',
       label: copy.checkpointBoundsLabel,
       done: verifiedSteps.hasInitBounds,
+      partial: false,
     },
     {
       id: 'iter1',
-      label: copy.checkpointIter1Label,
+      label: isIter1Partial ? 'Iter 1 (mid ok — update low)' : copy.checkpointIter1Label,
       done: verifiedSteps.hasIter1Mid4 && verifiedSteps.hasLowUpdate5,
+      partial: isIter1Partial,
     },
     {
       id: 'iter2',
-      label: copy.checkpointIter2Label,
+      label: isIter2Partial ? 'Iter 2 (mid ok — update high)' : copy.checkpointIter2Label,
       done: verifiedSteps.hasIter2Mid6 && verifiedSteps.hasHighUpdate5,
+      partial: isIter2Partial,
     },
     {
       id: 'iter3',
       label: copy.checkpointIter3Label,
       done: verifiedSteps.hasIter3Mid5,
+      partial: false,
     },
     {
       id: 'count',
       label: copy.checkpointCountLabel,
       done: verifiedSteps.hasInspectedCount3,
+      partial: false,
     },
   ];
 
@@ -127,10 +142,15 @@ export function ArrayTraceBoard({
 
   const handleCellClick = (idx: number) => {
     if (status !== 'active' || !activePinTool) return;
+    const isUnpinning = pinnedIndices[activePinTool] === idx;
     setPinnedIndices((prev) => ({
       ...prev,
       [activePinTool]: prev[activePinTool] === idx ? null : idx,
     }));
+    if (!isUnpinning) {
+      if (activePinTool === 'low') setActivePinTool('high');
+      else if (activePinTool === 'high') setActivePinTool('mid');
+    }
   };
 
   const handleInsertPins = () => {
@@ -162,13 +182,13 @@ export function ArrayTraceBoard({
   return (
     <section
       aria-labelledby="array-board-heading"
-      className="flex flex-col gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs sm:p-5"
+      className="flex flex-col gap-4 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 shadow-xs sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2
             id="array-board-heading"
-            className="font-display text-base font-bold text-[var(--text-primary)] sm:text-lg"
+            className="font-editorial text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl"
           >
             {copy.arrayBoardTitle}
           </h2>
@@ -181,8 +201,8 @@ export function ArrayTraceBoard({
         </div>
       </div>
 
-      {/* SVG Pointer Track */}
-      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-2">
+      {/* SVG Pointer Track with Range Caliper Brackets */}
+      <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-2">
         <svg
           viewBox={`0 0 ${svgWidth} 144`}
           className="h-auto w-full"
@@ -234,14 +254,27 @@ export function ArrayTraceBoard({
           </text>
           {showIter1 ? (
             <g>
+              {/* Caliper Range Line + [ and ] Brackets for low=0..high=8 */}
               <line
-                x1={xCenter(0)}
+                x1={xCenter(0) - colWidth * 0.34}
                 y1={26}
-                x2={xCenter(8)}
+                x2={xCenter(8) + colWidth * 0.34}
                 y2={26}
                 stroke="var(--accent)"
-                strokeWidth={2}
-                opacity={0.5}
+                strokeWidth={1.75}
+                opacity={0.55}
+              />
+              <path
+                d={`M ${xCenter(0) - colWidth * 0.22} 20 H ${xCenter(0) - colWidth * 0.34} V 32 H ${xCenter(0) - colWidth * 0.22}`}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth={1.75}
+              />
+              <path
+                d={`M ${xCenter(8) + colWidth * 0.22} 20 H ${xCenter(8) + colWidth * 0.34} V 32 H ${xCenter(8) + colWidth * 0.22}`}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth={1.75}
               />
               <m.circle
                 initial={{ scale: 0.5, opacity: 0 }}
@@ -250,7 +283,7 @@ export function ArrayTraceBoard({
                 cx={xCenter(4)}
                 cy={26}
                 r={10}
-                fill="var(--accent)"
+                fill="var(--accent-btn)"
               />
               <text
                 x={xCenter(4)}
@@ -271,7 +304,7 @@ export function ArrayTraceBoard({
               textAnchor="middle"
               fill="var(--text-secondary)"
               fontSize="12"
-              fontFamily="DM Sans, sans-serif"
+              fontFamily="IBM Plex Sans, sans-serif"
             >
               {copy.pendingTag}
             </text>
@@ -290,14 +323,27 @@ export function ArrayTraceBoard({
           </text>
           {showIter2 ? (
             <g>
+              {/* Caliper Range Line + [ and ] Brackets for low=5..high=8 */}
               <line
-                x1={xCenter(5)}
+                x1={xCenter(5) - colWidth * 0.34}
                 y1={62}
-                x2={xCenter(8)}
+                x2={xCenter(8) + colWidth * 0.34}
                 y2={62}
                 stroke="var(--status-hint)"
-                strokeWidth={2}
+                strokeWidth={1.75}
                 opacity={0.7}
+              />
+              <path
+                d={`M ${xCenter(5) - colWidth * 0.22} 56 H ${xCenter(5) - colWidth * 0.34} V 68 H ${xCenter(5) - colWidth * 0.22}`}
+                fill="none"
+                stroke="var(--status-hint)"
+                strokeWidth={1.75}
+              />
+              <path
+                d={`M ${xCenter(8) + colWidth * 0.22} 56 H ${xCenter(8) + colWidth * 0.34} V 68 H ${xCenter(8) + colWidth * 0.22}`}
+                fill="none"
+                stroke="var(--status-hint)"
+                strokeWidth={1.75}
               />
               <m.circle
                 initial={{ scale: 0.5, opacity: 0 }}
@@ -327,7 +373,7 @@ export function ArrayTraceBoard({
               textAnchor="middle"
               fill="var(--text-secondary)"
               fontSize="12"
-              fontFamily="DM Sans, sans-serif"
+              fontFamily="IBM Plex Sans, sans-serif"
             >
               —
             </text>
@@ -346,6 +392,19 @@ export function ArrayTraceBoard({
           </text>
           {showIter3 ? (
             <g>
+              {/* Caliper [ and ] Brackets for low=5..high=5 */}
+              <path
+                d={`M ${xCenter(5) - colWidth * 0.22} 92 H ${xCenter(5) - colWidth * 0.36} V 104 H ${xCenter(5) - colWidth * 0.22}`}
+                fill="none"
+                stroke="var(--status-correct)"
+                strokeWidth={1.75}
+              />
+              <path
+                d={`M ${xCenter(5) + colWidth * 0.22} 92 H ${xCenter(5) + colWidth * 0.36} V 104 H ${xCenter(5) + colWidth * 0.22}`}
+                fill="none"
+                stroke="var(--status-correct)"
+                strokeWidth={1.75}
+              />
               <m.circle
                 initial={{ scale: 0.5, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
@@ -374,7 +433,7 @@ export function ArrayTraceBoard({
               textAnchor="middle"
               fill="var(--text-secondary)"
               fontSize="12"
-              fontFamily="DM Sans, sans-serif"
+              fontFamily="IBM Plex Sans, sans-serif"
             >
               —
             </text>
@@ -384,12 +443,17 @@ export function ArrayTraceBoard({
 
       {/* Active Pin Scratchpad Toolbar */}
       {status === 'active' && (
-        <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-2.5">
+        <div className="space-y-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-              <Pin className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
-              <span>Draft Scratchpad:</span>
-            </span>
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                <Pin className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                <span>{language === 'hi' ? 'ड्राफ़्ट स्क्रैचपैड:' : 'Draft Scratchpad:'}</span>
+              </span>
+              <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                {copy.scratchpadHelper}
+              </p>
+            </div>
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Scratchpad pin tools">
               {(['low', 'high', 'mid'] as const).map((tool) => {
                 const isSelected = activePinTool === tool;
@@ -421,7 +485,12 @@ export function ArrayTraceBoard({
               <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
                 {pinnedIndices.low !== null ? `L=${pinnedIndices.low} ` : ''}
                 {pinnedIndices.high !== null ? `H=${pinnedIndices.high} ` : ''}
-                {pinnedIndices.mid !== null ? `M=${pinnedIndices.mid}` : ''}
+                {pinnedIndices.mid !== null ? `M=${pinnedIndices.mid} ` : ''}
+                {pinnedIndices.low !== null &&
+                pinnedIndices.high !== null &&
+                pinnedIndices.low <= pinnedIndices.high
+                  ? `· Window: ${pinnedIndices.low}..${pinnedIndices.high} (${pinnedIndices.high - pinnedIndices.low + 1} items)`
+                  : ''}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -433,7 +502,10 @@ export function ArrayTraceBoard({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPinnedIndices({ low: null, high: null, mid: null })}
+                  onClick={() => {
+                    setPinnedIndices({ low: null, high: null, mid: null });
+                    setActivePinTool('low');
+                  }}
                   className="min-h-[36px] rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   {copy.clearPinsBtn}
@@ -510,14 +582,14 @@ export function ArrayTraceBoard({
                   type="button"
                   onClick={() => handleCellClick(idx)}
                   aria-label={`Pin ${activePinTool} at index ${idx}, value ${val}`}
-                  className={`flex w-full min-h-[58px] flex-col items-center justify-between rounded-lg border px-0.5 py-2 text-center transition-colors hover:border-[var(--accent)] sm:px-1 ${cellClass}`}
+                  className={`flex w-full min-h-[58px] flex-col items-center justify-between rounded-sm border px-0.5 py-2 text-center transition-colors hover:border-[var(--accent)] sm:px-1 ${cellClass}`}
                 >
                   {inner}
                 </button>
               ) : (
                 <div
                   aria-label={`Index ${idx}, value ${val}${roleNote ? `, marker ${roleNote}` : ''}`}
-                  className={`flex w-full min-h-[58px] flex-col items-center justify-between rounded-lg border px-0.5 py-2 text-center transition-colors sm:px-1 ${cellClass}`}
+                  className={`flex w-full min-h-[58px] flex-col items-center justify-between rounded-sm border px-0.5 py-2 text-center transition-colors sm:px-1 ${cellClass}`}
                 >
                   {inner}
                 </div>
@@ -550,25 +622,32 @@ export function ArrayTraceBoard({
       </div>
 
       {/* Spoiler-Free 5-Checkpoint Discovery Strip */}
-      <div
-        role="list"
-        aria-label={copy.checkpointsAriaLabel}
-        className="flex flex-wrap items-center gap-1.5"
-      >
-        {discoveryCheckpoints.map((cp) => (
-          <div
-            key={cp.id}
-            role="listitem"
-            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
-              cp.done
-                ? 'border-[var(--status-correct)] bg-[var(--status-correct-bg)] text-[var(--status-correct)]'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-muted)] text-[var(--text-secondary)]'
-            }`}
-          >
-            {cp.done && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />}
-            <span>{cp.label}</span>
-          </div>
-        ))}
+      <div className="space-y-1.5">
+        <div className="text-[11px] font-semibold text-[var(--text-secondary)]">
+          {copy.deducedCheckpointsTitle} ({discoveryCheckpoints.filter((cp) => cp.done).length}/5)
+        </div>
+        <div
+          role="list"
+          aria-label={copy.checkpointsAriaLabel}
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {discoveryCheckpoints.map((cp) => (
+            <div
+              key={cp.id}
+              role="listitem"
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                cp.done
+                  ? 'border-[var(--status-correct)] bg-[var(--status-correct-bg)] text-[var(--status-correct)]'
+                  : cp.partial
+                    ? 'border-[var(--status-hint)] bg-[var(--status-hint-bg)] text-[var(--status-hint)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-muted)] text-[var(--text-secondary)]'
+              }`}
+            >
+              {cp.done && <Check className="h-3 w-3 shrink-0" aria-hidden="true" />}
+              <span>{cp.label}</span>
+            </div>
+          ))}
+        </div>
       </div>
 
       {status === 'active' && (
@@ -579,7 +658,7 @@ export function ArrayTraceBoard({
       {showFullBoard && (
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+            <h3 className="font-editorial text-base font-bold text-[var(--text-primary)]">
               {copy.referenceTableTitle}
             </h3>
             <div className="flex items-center gap-1.5">
